@@ -1,16 +1,21 @@
+<script>
+const stack = [] // inputs montados, común a todos
+</script>
+
 <script setup>
 /* Captura el teclado en un input oculto. Las letras se leen del input y no de keydown: así llegan bien las tildes
    (tecla muerta en Windows, composición en macOS). Espacio y retroceso sí salen de keydown, porque macOS e iOS
-   convierten el doble espacio en un punto. */
+   convierten el doble espacio en un punto.
+   Si hay varios montados (pausa encima del combate), solo escucha el último. */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { createDouble } from '../engine/typing.js'
 import { DOUBLE_MS } from '../domain/balance.js'
 
 const props = defineProps({ tab: Boolean })
-const emit = defineEmits(['char', 'power', 'release', 'cycle'])
+const emit = defineEmits(['char', 'power', 'release', 'cycle', 'space'])
 const el = ref(null)
 const space = createDouble(DOUBLE_MS), erase = createDouble(DOUBLE_MS)
-const onSpace = () => { if (space()) emit('power') }
+const onSpace = () => { emit('space'); if (space()) emit('power') }
 
 const flush = () => {
   const text = el.value.value.normalize('NFC')
@@ -23,6 +28,7 @@ const flush = () => {
 const onInput = (e) => { if (!e.isComposing) flush() }
 
 const onKey = (e) => {
+  if (stack.at(-1) !== el.value) return
   const at = document.activeElement
   if (e.isComposing || (at !== el.value && at?.matches('input, select, textarea'))) return
   const onButton = !!at?.matches('button, a')
@@ -48,11 +54,18 @@ const onKey = (e) => {
   }
   el.value.focus({ preventScroll: true })
 }
+let input = null
 onMounted(() => {
+  input = el.value
+  stack.push(input)
   window.addEventListener('keydown', onKey)
   el.value.focus({ preventScroll: true })
 })
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  stack.splice(stack.indexOf(input), 1)
+  stack.at(-1)?.focus({ preventScroll: true })
+})
 </script>
 
 <template>

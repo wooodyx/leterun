@@ -52,6 +52,19 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 - `.env` tiene claves reales de servidor: nunca con prefijo `VITE_`. La TURN key y su cuota mensual se comparten con a-star-runner;
   rotar el token obliga a cambiarlo en ambos proyectos.
 
+### Diseño
+
+- El rediseño se aplica por fases desde `public/leterun-diseno/` (local, `/public` está ignorado por Git): empezar por su `LEEME.md`.
+  Está aplicado en todas las pantallas; los textos de los eventos del diseño son ejemplos y se conservan los del juego.
+- `ZoneScene` dibuja el paisaje de la zona y, encima, una escena de `src/assets/svg/escenas/` (tienda, noche, eventos, avisos, finales).
+  La marca `<!--enemigo-->` o `<!--boss-->` de una escena se reemplaza por el personaje de esa zona.
+- Ajustes (`settings.js`) pone las clases `text-*` y `motion-*` en `<html>`. Los tamaños de texto se multiplican por `var(--scale)`, y
+  `motion-less` quita todas las animaciones: no usar `prefers-reduced-motion` en los componentes.
+- Pausa (Esc, solo en Aventura) se monta encima del nodo sin desmontarlo: `Battle` y `Timed` reciben `paused`. Solo escucha el último `KeyCatcher`
+  montado y `useEscape` llama solo a la última pantalla abierta. Idioma y ritmo cambiados en pausa valen desde el próximo nodo.
+- Colores y medidas en `src/tokens.css`; los componentes llevan estilos `scoped`. Los SVG están en `src/assets/svg/` y se usan con `Icon`, `Ball` y `ZoneScene` (`src/icons.js` asocia ids del juego con archivos).
+- La marca `<!--boss-->` de `zonas/*.svg` es donde `ZoneScene` coloca al boss, detrás de la loma: no quitarla.
+
 ### Textos
 
 UI en `src/i18n.js` (mismas claves en `es` y `en`, hay prueba). Palabras en `domain/words.js` y frases en `domain/phrases.js`:

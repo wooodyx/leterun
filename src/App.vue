@@ -4,7 +4,9 @@ import { leave } from './net/room.js'
 import { loadRun, saveRun } from './settings.js'
 import Adventure from './screens/Adventure.vue'
 import Home from './screens/Home.vue'
+import HowTo from './screens/HowTo.vue'
 import Race from './screens/Race.vue'
+import Settings from './screens/Settings.vue'
 
 const invite = ref(new URLSearchParams(location.search).get('sala') || '')
 const screen = ref(invite.value ? 'race' : 'home')
@@ -25,5 +27,7 @@ window.addEventListener('pagehide', leave)
 <template>
   <Adventure v-if="screen === 'adventure'" :saved="saved" @exit="home" />
   <Race v-else-if="screen === 'race'" :invite="invite" @exit="home" />
+  <HowTo v-else-if="screen === 'help'" :saved="saved" @exit="home" @go="go" />
+  <Settings v-else-if="screen === 'settings'" @exit="home" />
   <Home v-else :saved="saved" @go="go" />
 </template>

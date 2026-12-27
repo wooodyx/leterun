@@ -1,31 +1,39 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
-import { ADVENTURE as A, HELPERS, RELICS } from '../domain/balance.js'
-import { addHelper, addRelic, battleTokens, canAdd, earn, enemyFor, enter, heal, newRun, nextZone, offerRelics, priceOf, rngFor } from '../domain/run.js'
+import { computed, reactive, ref, watch } from 'vue'
+import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
+import { addHelper, addRelic, battleTokens, canAdd, earn, enemyFor, enter, has, heal, newRun, nextZone, offerRelics, priceOf, rngFor } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
+import { useEscape } from '../engine/useEscape.js'
 import { saveRun, settings } from '../settings.js'
 import { t } from '../i18n.js'
 import Battle from '../components/Battle.vue'
-import ChoiceBoard from '../components/ChoiceBoard.vue'
+import Notice from '../components/Notice.vue'
+import Pause from '../components/Pause.vue'
+import Place from '../components/Place.vue'
+import RunEnd from '../components/RunEnd.vue'
 import RunMap from '../components/RunMap.vue'
 import Timed from '../components/Timed.vue'
+import TopBar from '../components/TopBar.vue'
+import Settings from './Settings.vue'
 
 const props = defineProps({ saved: { type: Object, default: null } })
 const emit = defineEmits(['exit'])
 
 const create = () => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level })
 const run = ref(props.saved || create())
+saveRun(run.value)
 /* stage.kind: map · battle · timed · shop · night · event · relic · note · end */
 const stage = reactive({ kind: 'map', n: 0, data: null })
-const show = (kind, data = null) => { Object.assign(stage, { kind, data, n: stage.n + 1 }) }
+const badge = ref(null) // etiqueta de la barra: la pone la batalla en curso
+const show = (kind, data = null) => { badge.value = null; Object.assign(stage, { kind, data, n: stage.n + 1 }) }
 
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
-const note = (title, desc, after, icon = '➜') => show('note', { title, desc, after, icon })
+const note = (data, after) => show('note', { ...data, after })
 const end = (won) => {
   saveRun(null)
-  const r = run.value
-  show('end', { title: t(won ? 'win' : 'over'), desc: t(won ? 'winD' : 'overD', { zone: r.zone + 1, words: r.words, errors: r.errors }) })
+  const { zone, words, errors } = run.value
+  show('end', { won, zone, words, errors })
 }
 const relicOffer = (after) => {
   const ids = offerRelics(run.value, 3, rngFor(run.value, 'relic'))
@@ -49,90 +57,130 @@ const afterZone = () => (nextZone(run.value) ? toMap() : end(true))
 const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
   if (!won) {
-    if (duel) return note(t('lost'), t('lostSafe'), toMap)
+    const lost = { art: 'derrota', look: 'lost', title: t('lost'), life: true, foe: kind }
+    if (duel) return note({ ...lost, text: t('lostSafe') }, toMap)
     r.lives--
     if (r.lives <= 0) return end(false)
-    const text = t('lostD', { n: r.lives })
-    return kind === 'boss' ? note(t('lost'), `${text} ${t('bossRetry')}`, () => fight('boss')) : note(t('lost'), text, toMap)
+    return kind === 'boss' ? note({ ...lost, text: t('lostBoss') }, () => fight('boss')) : note({ ...lost, text: t('lostD') }, toMap)
   }
-  const n = earn(r, A.coins[kind] + (errors ? 0 : A.coins.perfect))
-  const desc = t(errors ? 'wonD' : 'perfectD', { n })
+  const coins = earn(r, A.coins[kind] + (errors ? 0 : A.coins.perfect))
+  const perfect = errors ? '' : t('perfect')
   if (kind === 'boss') {
+    const before = r.lives
     heal(r)
-    return note(t('zoneClear'), desc, () => (r.zone + 1 < A.zones ? relicOffer(afterZone) : afterZone()))
+    const text = [t('zoneDone', { zone: t('zones')[r.zone] }), r.lives > before ? t('lifeUp') : '', perfect].filter(Boolean).join(' ')
+    return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, () => (r.zone + 1 < A.zones ? relicOffer(afterZone) : afterZone()))
   }
-  note(t('won'), desc, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
+  note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
 }
 const timedDone = ({ words, letters }) => {
-  const n = earn(run.value, Math.floor(letters / A.lettersPerCoin))
-  note(t('timeUp'), t('timedD', { words, n }), toMap)
+  const coins = earn(run.value, Math.floor(letters / A.lettersPerCoin))
+  note({ art: 'tiempo', look: 'mix', title: t('timeUp'), text: t('timedD', { n: words }), coins }, toMap)
 }
 
-const helperOption = (id, tag) => ({ icon: HELPERS[id].icon, title: t(`h_${id}`), desc: t(`h_${id}_d`), tag })
+const usesText = n => (n === 1 ? t('use1') : t('uses', { n }))
+const shopLine = r => `${t('shopD')} ${r.helpers.length ? t('shopHave', { n: r.helpers.length, max: A.slots, list: r.helpers.map(h => `${t(`h_${h.id}`)} ×${h.uses}`).join(', ') }) : t('shopNone')}`
+const helperOption = id => ({ icon: id, title: t(`h_${id}`), desc: t(`h_${id}_d`) })
+/* precio y motivo por el que no se puede comprar */
+const offer = (price, full = false) => {
+  const lack = price - run.value.coins
+  return { price, disabled: full || lack > 0, why: full ? t('whySlots', { n: A.slots }) : t(lack === 1 ? 'whyCoin' : 'whyCoins', { n: lack }) }
+}
 const makeEvent = () => {
   const r = run.value, rng = rngFor(r, 'event')
   const kinds = ['chest', 'gift', 'duel', ...(r.lives > 1 ? ['pact'] : [])]
   return { kind: pick(kinds, rng), helper: pick(Object.keys(HELPERS).filter(id => canAdd(r, id)), rng) }
 }
-const no = () => ({ id: 'no', title: t('e_no'), desc: t('e_noD') })
+const no = () => ({ id: 'no', icon: 'salir', title: t('e_no'), desc: t('e_noD') })
 /* cada opción lleva su acción en `run` */
 const board = computed(() => {
   const r = run.value, d = stage.data
   switch (stage.kind) {
-    case 'note': return { title: d.title, desc: d.desc, options: [{ id: 'next', icon: d.icon, title: t('next'), desc: '', run: d.after }] }
-    case 'end': return { title: d.title, desc: d.desc, options: [
-      { id: 'again', icon: '↻', title: t('again'), desc: '', run: () => { run.value = create(); toMap() } },
-      { id: 'home', icon: '⌂', title: t('home'), desc: '', len: 'm', run: () => emit('exit') }] }
-    case 'relic': return { title: t('chooseRelic'), options: d.ids.map(id => ({ id, icon: RELICS[id].icon, title: t(`r_${id}`), desc: t(`r_${id}_d`), len: 'm', run: () => { addRelic(r, id); d.after() } })) }
+    case 'relic': return { title: t('chooseRelic'), desc: t('chooseRelicD'), options: d.ids.map(id => ({ id, icon: id, title: t(`r_${id}`), desc: t(`r_${id}_d`), len: 'm', look: 'relic', run: () => { addRelic(r, id); d.after() } })) }
     case 'shop': {
       const relic = offerRelics(r, 1, rngFor(r, 'shop'))[0]
       const relicPrice = priceOf(r, A.relicPrice)
-      return { title: t('n_shop'), options: [
+      return { title: t('n_shop'), desc: shopLine(r), options: [
         ...Object.keys(HELPERS).map((id) => {
           const price = priceOf(r, HELPERS[id].price)
-          return { id, ...helperOption(id, `${price} ●`), len: 'm', disabled: r.coins < price || !canAdd(r, id), run: () => { r.coins -= price; addHelper(r, id) } }
+          return { id, ...helperOption(id), desc: `${t(`h_${id}_d`)} ${usesText(HELPERS[id].uses + (has(r, 'bag') ? 1 : 0))}`, ...offer(price, !canAdd(r, id)), len: 'm', run: () => { r.coins -= price; addHelper(r, id) } }
         }),
-        ...(relic && !d?.sold ? [{ id: 'relic', icon: RELICS[relic].icon, title: t(`r_${relic}`), desc: t(`r_${relic}_d`), tag: `${relicPrice} ●`, len: 'l', disabled: r.coins < relicPrice, run: () => { r.coins -= relicPrice; addRelic(r, relic); stage.data = { sold: true } } }] : []),
-        { id: 'leave', icon: '➜', title: t('shopLeave'), desc: t('shopLeaveD'), run: toMap }] }
+        ...(relic && !d?.sold ? [{ id: 'relic', icon: relic, title: t(`r_${relic}`), desc: t(`r_${relic}_d`), ...offer(relicPrice), len: 'l', run: () => { r.coins -= relicPrice; addRelic(r, relic); stage.data = { sold: true } } }] : []),
+        { id: 'leave', icon: 'salir', title: t('shopLeave'), desc: t('shopLeaveD'), run: toMap }] }
     }
-    case 'night': return { title: t('n_night'), options: [
-      { id: 'heal', icon: '❤', title: t('nightHeal'), desc: t('nightHealD'), len: 'm', disabled: r.lives >= r.maxLives, run: () => { heal(r); toMap() } },
-      ...r.helpers.map(h => ({ id: h.id, icon: HELPERS[h.id].icon, title: t('nightUp', { name: t(`h_${h.id}`) }), desc: h.id === 'letter' ? t('nightUpD', { n: 3 }) : `+${t('use1')}`, len: 'm', run: () => { h.uses += h.id === 'letter' ? 3 : 1; toMap() } })),
-      { id: 'leave', icon: '➜', title: t('nightLeave'), desc: t('nightLeaveD'), run: toMap }] }
+    case 'night': return { title: t('n_night'), desc: t('nightD'), options: [
+      { id: 'heal', icon: 'heart', title: t('nightHeal'), desc: t('nightHealD'), why: t('whyLives'), len: 'm', disabled: r.lives >= r.maxLives, run: () => { heal(r); toMap() } },
+      ...r.helpers.map(h => ({ id: h.id, icon: h.id, title: t('nightUp', { name: t(`h_${h.id}`) }), desc: t('nightUpD', { a: h.uses, b: h.uses + (h.id === 'letter' ? 3 : 1) }), len: 'm', run: () => { h.uses += h.id === 'letter' ? 3 : 1; toMap() } })),
+      { id: 'leave', icon: 'salir', title: t('nightLeave'), desc: t('nightLeaveD'), run: toMap }] }
     case 'event': switch (d.kind) {
-      case 'chest': return { title: t('e_chest'), options: [{ id: 'yes', icon: '🎁', title: t('e_chest_a'), desc: t('e_chest_d', { n: A.coins.chest }), len: 'm', run: () => { earn(r, A.coins.chest); toMap() } }] }
+      case 'chest': return { title: t('e_chest'), options: [{ id: 'yes', icon: 'coins', title: t('e_chest_a'), desc: t('e_chest_d'), price: `+${A.coins.chest}`, len: 'm', run: () => { earn(r, A.coins.chest); toMap() } }] }
       case 'gift': return { title: t('e_gift'), options: [
         { id: 'yes', ...helperOption(d.helper), title: `${t('e_gift_a')}: ${t(`h_${d.helper}`)}`, len: 'm', run: () => { addHelper(r, d.helper); toMap() } },
-        { id: 'coins', icon: '●', title: t('e_gift_b'), desc: `+${A.coins.gift}`, run: () => { earn(r, A.coins.gift); toMap() } }] }
+        { id: 'coins', icon: 'coins', title: t('e_gift_b'), desc: t('e_gift_bD'), price: `+${A.coins.gift}`, run: () => { earn(r, A.coins.gift); toMap() } }] }
       case 'pact': return { title: t('e_pact'), options: [
-        { id: 'yes', icon: '🩸', title: t('e_pact_a'), desc: t('e_pact_d'), len: 'l', run: () => { r.lives--; relicOffer(toMap) } }, { ...no(), run: toMap }] }
+        { id: 'yes', icon: 'event', title: t('e_pact_a'), desc: t('e_pact_d'), len: 'l', run: () => { r.lives--; relicOffer(toMap) } }, { ...no(), run: toMap }] }
       default: return { title: t('e_duel'), options: [
-        { id: 'yes', icon: '⚔', title: t('e_duel_a'), desc: t('e_duel_d'), len: 'l', run: () => fight('hard', { duel: true }) }, { ...no(), run: toMap }] }
+        { id: 'yes', icon: 'battle', title: t('e_duel_a'), desc: t('e_duel_d'), len: 'l', run: () => fight('hard', { duel: true }) }, { ...no(), run: toMap }] }
     }
     // fallthrough
     default: return null
   }
 })
 const choose = id => board.value.options.find(o => o.id === id)?.run()
-const icons = computed(() => run.value.relics.map(id => ({ id, icon: RELICS[id].icon, title: `${t(`r_${id}`)}: ${t(`r_${id}_d`)}` })))
+const relics = computed(() => run.value.relics.map(id => ({ id, name: t(`r_${id}`), desc: t(`r_${id}_d`) })))
+const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista', relic: '' }
+const art = computed(() => ART[stage.kind === 'event' ? stage.data.kind : stage.kind])
+
+/* ---------- pausa: '' · pause · settings. El nodo sigue montado debajo, con el tiempo detenido ---------- */
+const over = ref('')
+let late = null // combate que terminó justo al pausar
+const whenBack = fn => (...args) => { if (over.value) late = () => fn(...args); else fn(...args) }
+const onBattle = whenBack(battleDone)
+const pause = () => { if (stage.kind !== 'end') over.value = 'pause' }
+const resume = () => {
+  over.value = ''
+  late?.()
+  late = null
+}
+useEscape(pause)
+/* lo que se cambia en ajustes vale desde el próximo nodo */
+watch(() => [settings.lang, settings.level], ([lang, level]) => {
+  Object.assign(run.value, { lang, level })
+  if (stage.kind === 'map') saveRun(run.value)
+})
+const again = () => { run.value = create(); toMap() }
 </script>
 
 <template>
-  <section class="screen">
-    <header class="hud">
-      <button type="button" class="quiet" @click="emit('exit')">{{ t('back') }}</button>
-      <span class="hud-title">{{ t('zones')[run.zone] }} <small>{{ t('zone', { n: run.zone + 1 }) }}</small></span>
-      <span v-if="icons.length" class="relics" :aria-label="t('relics')"><span v-for="i in icons" :key="i.id" :title="i.title">{{ i.icon }}</span></span>
-      <span class="stat" :aria-label="`${t('lives')}: ${run.lives}`"><i v-for="n in run.maxLives" :key="n" class="life" :class="{ gone: n > run.lives }" /></span>
-      <span class="stat coins" :aria-label="t('coins')">{{ run.coins }} ●</span>
-    </header>
-    <RunMap v-if="stage.kind === 'map'" :run="run" @enter="open" />
-    <Battle v-else-if="stage.kind === 'battle'" :key="stage.n" :run="run" :tokens="stage.data.tokens" :enemy="stage.data.enemy" :strict="stage.data.strict" :boss="stage.data.kind === 'boss'" @done="battleDone" />
-    <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" @done="timedDone" />
-    <div v-else-if="board" :key="stage.n" class="panel">
-      <h2>{{ board.title }}</h2>
-      <p v-if="board.desc" class="lead">{{ board.desc }}</p>
-      <ChoiceBoard :options="board.options" @pick="choose" />
+  <RunEnd v-if="stage.kind === 'end'" :data="stage.data" @again="again" @home="emit('exit')" />
+  <template v-else>
+    <section class="adventure" :inert="!!over">
+      <TopBar :title="t('zones')[run.zone]" :sub="t('zone', { n: run.zone + 1 })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
+        <span v-if="badge" class="badge" :class="{ boss: badge.boss }">{{ badge.text }}
+          <span v-if="badge.total" class="pips" role="img" :aria-label="t('wordOf', { n: badge.at + 1, total: badge.total })"><i v-for="n in badge.total" :key="n" :class="{ done: n <= badge.at, now: n === badge.at + 1 }" /></span>
+        </span>
+      </TopBar>
+      <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @badge="badge = $event" @done="onBattle" />
+      <RunMap v-else-if="stage.kind === 'map'" :run="run" @enter="open" />
+      <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
+      <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />
+      <Place v-else-if="board" :key="stage.n" :board="board" :zone="run.zone + 1" :art="art" @pick="choose" />
+    </section>
+    <div v-if="over" class="over">
+      <Settings v-if="over === 'settings'" in-run @exit="over = 'pause'" />
+      <Pause v-else :run="run" :on-map="stage.kind === 'map'" @resume="resume" @settings="over = 'settings'" @exit="emit('exit')" />
     </div>
-  </section>
+  </template>
 </template>
+
+<style scoped>
+.adventure { display: flex; flex-direction: column; min-height: 100vh; }
+.over { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: var(--bg); }
+.badge { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--panel); font-size: var(--text-s); font-weight: 650; }
+.badge.boss { color: var(--c1); }
+.pips { display: flex; gap: 5px; }
+.pips i { width: 16px; height: 16px; border-radius: 4px; background: var(--line); }
+.pips .done { background: var(--accent); }
+.pips .now { background: var(--key); }
+@media (max-width: 600px) { .badge { order: 1; min-height: 30px; } .pips i { width: 12px; height: 12px; } }
+</style>

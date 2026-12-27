@@ -1,0 +1,89 @@
+/* Leterun: variables de diseño. Los nombres que ya usa el juego no cambian. */
+:root {
+  /* Base, igual que hoy */
+  --bg: #10292f;
+  --panel: #173840;
+  --line: #2c545d;
+  --ink: #f3efe2;
+  --dim: #9dbabd;
+  --key: #f3efe2;
+  --key-ink: #10292f;
+  --accent: #ffd65a;
+  --bad: #ff8a78;
+  --c0: #ffd65a;
+  --c1: #ff6b57;
+  --c2: #6fd3c1;
+  --c3: #c79bff;
+  --c4: #8fbaff;
+
+  /* Nuevas: canto de la tecla y hielo */
+  --key-edge: #b9b39d;
+  --accent-edge: #c29a24;
+  --c1-edge: #b93f2e;
+  --c2-edge: #3f9a8a;
+  --c3-edge: #8a62bf;
+  --c4-edge: #5880c2;
+  --panel-edge: #0b2025;
+  --done: #7f9fa3;
+  --ice: #bfe6ff;
+  --ice-edge: #7fb4d6;
+
+  /* Zona 1, Bosque de ceniza */
+  --z1-sky: #173840;
+  --z1-haze: #443c3b;
+  --z1-glow: #7a4639;
+  --z1-near: #0e2227;
+  --z1-light: #ff6b57;
+  /* Zona 2, Desierto mudo */
+  --z2-sky: #1d4650;
+  --z2-haze: #6f6e48;
+  --z2-glow: #c29a24;
+  --z2-near: #8a6b1c;
+  --z2-light: #f3efe2;
+  /* Zona 3, Circo sin luna */
+  --z3-sky: #1e2a40;
+  --z3-haze: #3c3563;
+  --z3-glow: #8a62bf;
+  --z3-near: #232548;
+  --z3-light: #ffd65a;
+
+  /* Letra */
+  --ui: system-ui, "Segoe UI", sans-serif;
+  --mono: "Cascadia Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text-s: calc(15px * var(--scale));
+  --text-m: calc(17px * var(--scale));
+  --text-l: calc(20px * var(--scale));
+  --text-phrase: calc(24px * var(--scale));
+  --text-title: 32px;
+
+  /* Espacio y esquinas */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 14px;
+  --s4: 20px;
+  --s5: 32px;
+  --s6: 48px;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+
+  /* Tecla grande: el alto, la letra y el canto salen del ancho */
+  --key-w: 72px;
+  --key-h: calc(var(--key-w) * 1.22);
+  --key-text: calc(var(--key-w) * 0.72);
+  --key-gap: calc(var(--key-w) * 0.11);
+  --key-depth: calc(var(--key-w) * 0.11);
+
+  /* Movimiento */
+  --t-key: 80ms;
+  --t-move: 200ms;
+  --t-shake: 180ms;
+  --t-pop: 320ms;
+}
+
+/* Ajustes: tamaño del texto y movimiento. settings.js pone las clases en <html>; sin elegir, el movimiento sigue al sistema */
+:root { --scale: 1; }
+.text-big { --scale: 1.15; }
+.text-huge { --scale: 1.3; }
+.motion-less { --t-key: 0ms; --t-move: 0ms; --t-shake: 0ms; --t-pop: 0ms; }
+.motion-less *, .motion-less *::after { animation: none !important; transition: none !important; }

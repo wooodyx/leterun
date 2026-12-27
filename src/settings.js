@@ -7,13 +7,23 @@ const write = (k, v) => {
     else localStorage.setItem(`leterun-${k}`, v)
   } catch { /* sin almacenamiento se juega igual, solo no se guarda */ }
 }
+/* valores posibles de cada ajuste; el primero es el normal */
+export const CHOICES = { lang: ['es', 'en'], level: ['easy', 'normal', 'hard'], text: ['normal', 'big', 'huge'], motion: ['full', 'less'] }
+const valid = (k, fallback) => { const v = read(k); return CHOICES[k].includes(v) ? v : fallback }
+const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 export const settings = reactive({
-  lang: read('lang') || (navigator.language.startsWith('en') ? 'en' : 'es'),
+  lang: valid('lang', navigator.language.startsWith('en') ? 'en' : 'es'),
   name: read('name') || '',
-  level: read('level') || 'normal',
+  level: valid('level', 'normal'),
+  text: valid('text', 'normal'),
+  motion: valid('motion', calm ? 'less' : 'full'), // sin elegir, sigue al sistema
 })
-for (const k of ['lang', 'name', 'level']) watch(() => settings[k], v => write(k, v))
-watch(() => settings.lang, (v) => { document.documentElement.lang = v }, { immediate: true })
+for (const k of ['lang', 'name', 'level', 'text', 'motion']) watch(() => settings[k], v => write(k, v))
+/* tokens.css usa estas clases */
+watch(() => [settings.lang, settings.text, settings.motion], ([lang, text, motion]) => {
+  Object.assign(document.documentElement, { lang, className: `text-${text} motion-${motion}` })
+}, { immediate: true })
 
 export const saveRun = run => write('run', run && JSON.stringify(run))
 export const loadRun = () => { try { return JSON.parse(read('run')) } catch { return null } }

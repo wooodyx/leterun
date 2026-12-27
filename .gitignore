@@ -4,3 +4,6 @@ dist
 
 .vercel
 .env*
+
+# material para diseño: solo local
+/public

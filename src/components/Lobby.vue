@@ -1,66 +1,83 @@
 <script setup>
-import { ref } from 'vue'
-import { RACE } from '../domain/balance.js'
-import { backToLobby, cleanCode, createRoom, joinRoom, leave, room, setLang, startRace } from '../net/room.js'
+/* Entrada a Carrera: crear sala o entrar con código, y la espera mientras conecta */
+import { computed, ref } from 'vue'
+import { cleanCode, createRoom, joinRoom, leave, room } from '../net/room.js'
+import { SCENES } from '../icons.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
+import Ball from './Ball.vue'
 
 const props = defineProps({ invite: { type: String, default: '' } })
+defineEmits(['exit'])
 const code = ref(cleanCode(props.invite))
-const copied = ref('')
-
-const copy = async () => {
-  try {
-    await navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${room.code}`)
-    copied.value = t('copied')
-  } catch {
-    copied.value = t('copyFail', { code: room.code })
-  }
-}
-const changeLang = (lang) => { settings.lang = lang; setLang(lang) }
-const seconds = ms => `${(ms / 1000).toFixed(1)} s`
-const player = id => room.players.find(p => p.id === id)
+/* estos errores son del código escrito; los demás, de la conexión */
+const badCode = computed(() => ['notfound', 'full', 'busy'].includes(room.error))
 </script>
 
 <template>
-  <div class="panel narrow">
-    <template v-if="room.phase === 'idle'">
-      <h2>{{ t('race') }}</h2>
-      <p v-if="room.error" class="error" role="alert">{{ t(`err_${room.error}`) }}</p>
-      <label>{{ t('name') }}<input v-model="settings.name" maxlength="14" autocomplete="off"></label>
-      <form class="join" @submit.prevent="joinRoom(code, settings.name, settings.lang)">
-        <label>{{ t('code') }}<input :value="code" class="code" maxlength="5" autocomplete="off" @input="code = $event.target.value = cleanCode($event.target.value)"></label>
-        <button type="submit" :disabled="code.length !== 5">{{ t('join') }}</button>
-      </form>
-      <button type="button" class="wide" :class="{ main: !code }" @click="createRoom(settings.name, settings.lang)">{{ t('create') }}</button>
-    </template>
+  <main v-if="room.phase === 'connecting'" class="connecting">
+    <div class="path" aria-hidden="true"><span class="k">A</span><div class="rail"><span class="runner"><Ball :size="1.18" /></span></div><span class="k off">B</span></div>
+    <div role="status"><h1>{{ t(room.isHost ? 'opening' : 'joining') }}</h1><p class="big">{{ room.code }}</p></div>
+    <button type="button" class="cancel" @click="leave">{{ t('cancel') }}</button>
+  </main>
 
-    <template v-else-if="room.phase === 'connecting'">
-      <h2>{{ t('connecting') }}</h2>
-      <button type="button" @click="leave">{{ t('cancel') }}</button>
-    </template>
-
-    <template v-else-if="room.phase === 'lobby'">
-      <h2>{{ t('room') }} <span class="code">{{ room.code }}</span></h2>
-      <p><button type="button" @click="copy">{{ t('copy') }}</button> <span role="status">{{ copied }}</span></p>
-      <ul class="players">
-        <li v-for="p in room.players" :key="p.id"><i class="dot" :style="{ background: `var(--c${p.color})` }" />{{ p.name }}<small>{{ p.lang.toUpperCase() }}<template v-if="p.id === 1"> · {{ t('hostTag') }}</template></small></li>
-        <li v-for="n in RACE.max - room.players.length" :key="`e${n}`" class="empty"><i class="dot" /></li>
-      </ul>
-      <div class="langs">{{ t('raceLang') }}
-        <button v-for="l in ['es', 'en']" :key="l" type="button" :aria-pressed="settings.lang === l" @click="changeLang(l)">{{ l === 'es' ? 'Español' : 'English' }}</button>
+  <main v-else class="entry">
+    <section class="left">
+      <div><button type="button" class="exit" @click="$emit('exit')">{{ t('back') }}</button></div>
+      <div class="form">
+        <div><h1>{{ t('race') }}</h1><p class="sub">{{ t('raceSub') }}</p></div>
+        <p v-if="room.error && !badCode" class="error" role="alert">{{ t(`err_${room.error}`) }}</p>
+        <label>{{ t('name') }}<input v-model="settings.name" class="name" maxlength="14" autocomplete="off"></label>
+        <form class="join" @submit.prevent="joinRoom(code, settings.name, settings.lang)">
+          <div>
+            <label>{{ t('code') }}<input :value="code" class="code" :class="{ bad: badCode }" :placeholder="t('codeHint')" :aria-invalid="badCode" aria-describedby="code-error" maxlength="5" autocomplete="off" @input="code = $event.target.value = cleanCode($event.target.value)"></label>
+            <p v-if="badCode" id="code-error" class="error" role="alert">{{ t(`err_${room.error}`) }}</p>
+          </div>
+          <button type="submit" class="main">{{ t('join') }}</button>
+        </form>
+        <div class="create"><span>{{ t('noInvite') }}</span><button type="button" @click="createRoom(settings.name, settings.lang)">{{ t('create') }}</button></div>
       </div>
-      <button v-if="room.isHost" type="button" class="wide main" :disabled="room.players.length < RACE.min" @click="startRace">{{ t('startRace') }}</button>
-      <p class="hint">{{ !room.isHost ? t('waiting') : room.players.length < RACE.min ? t('need2') : t('keys') }}</p>
-    </template>
-
-    <template v-else-if="room.phase === 'results'">
-      <h2>{{ t('results') }}</h2>
-      <ol class="players">
-        <li v-for="(r, i) in room.ranking" :key="r.id" :class="{ me: r.id === room.me }"><b>{{ i + 1 }}</b><i class="dot" :style="{ background: `var(--c${player(r.id)?.color})` }" />{{ player(r.id)?.name }}<small>{{ r.ms != null ? seconds(r.ms) : r.left ? t('left') : t('letters', { n: r.d, total: RACE.total }) }}</small></li>
-      </ol>
-      <button v-if="room.isHost" type="button" class="wide main" @click="backToLobby">{{ t('toLobby') }}</button>
-      <p v-else class="hint">{{ t('waitHost') }}</p>
-    </template>
-  </div>
+      <div />
+    </section>
+    <!-- eslint-disable-next-line vue/no-v-html -- SVG propio, incluido en el proyecto -->
+    <div class="art"><svg aria-hidden="true" viewBox="0 0 560 728" preserveAspectRatio="xMaxYMid slice" v-html="SCENES.carrera" /></div>
+  </main>
 </template>
+
+<style scoped>
+main { display: flex; min-height: 100vh; line-height: 1.4; }
+h1, p { margin: 0; }
+.connecting { flex-direction: column; align-items: center; justify-content: center; gap: 44px; padding: 32px 20px; text-align: center; }
+.connecting h1 { font-size: 32px; }
+.big { margin-top: 8px; color: var(--accent); font: 700 24px var(--mono); letter-spacing: .12em; }
+.path { display: flex; align-items: center; gap: 30px; width: 100%; max-width: 640px; }
+.k { flex: none; width: 64px; height: 74px; border-radius: 11px; background: var(--key); color: var(--key-ink); box-shadow: 0 6px 0 var(--key-edge); font: 700 40px/70px var(--mono); }
+.off { background: var(--panel); color: var(--ink); box-shadow: 0 6px 0 var(--line); }
+.rail { position: relative; flex: 1; height: 6px; margin: 44px 20px 0; border-radius: 3px; background: var(--line); }
+.runner { position: absolute; left: 50%; animation: go 1.6s ease-in-out infinite alternate; }
+@keyframes go { from { left: 4%; } to { left: 96%; } }
+.cancel { min-height: 52px; padding: 0 28px; font-size: 17px; }
+
+.left { flex: 1 1 56%; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 14px 32px 32px; }
+.exit { min-height: 44px; }
+.form { display: grid; gap: 26px; width: 100%; max-width: 520px; margin: 0 auto; }
+.form h1 { font-size: 38px; line-height: 1.2; }
+.sub { margin-top: 6px; color: var(--dim); font-size: 18px; }
+label { display: grid; gap: 6px; font-size: 16px; }
+input { width: 100%; height: 56px; padding: 0 16px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel-edge); color: var(--ink); font: 18px var(--ui); }
+input::placeholder { color: var(--dim); opacity: 1; }
+.code { color: var(--accent); font: 700 26px var(--mono); letter-spacing: .12em; }
+.code::placeholder { font-weight: 400; letter-spacing: .04em; }
+.code.bad { border-color: var(--bad); }
+.join { display: grid; gap: 18px; padding: 24px; border: 2px solid var(--line); border-radius: 16px; }
+.join button { min-height: 52px; font-size: 18px; }
+.error { display: flex; gap: 8px; color: var(--bad); font-size: 16px; }
+.error::before { content: '!'; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--bad); color: var(--bg); font-weight: 700; line-height: 20px; text-align: center; }
+.join .error { margin-top: 8px; }
+.create { display: flex; align-items: center; justify-content: space-between; gap: 18px; font-size: 17px; }
+.create button { min-height: 52px; padding: 0 24px; }
+.art { position: relative; flex: 1 1 44%; min-height: 170px; overflow: hidden; }
+.art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (max-height: 740px) { .form { gap: 16px; } .join { gap: 12px; padding: 16px; } }
+@media (max-width: 860px) { .entry { flex-direction: column; } .left { flex: none; gap: 14px; padding: 10px 16px 16px; } .art { flex: 1; } .join { padding: 16px; } .path { gap: 12px; } }
+</style>
