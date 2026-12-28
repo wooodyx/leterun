@@ -11,7 +11,7 @@ for (const set of [ICONS, CHARS, ZONES, SCENES]) for (const k in set) set[k] = i
 /* id del juego → archivo de iconos/ */
 export const ICON_OF = {
   dash: 'impulso', mist: 'niebla', guard: 'yunque',
-  ink: 'tinta', rush: 'embestida', wall: 'bloques', random: 'evento',
+  ink: 'tinta', rush: 'embestida', wall: 'bloques', shots: 'disparo', random: 'evento',
   letter: 'letras', skip: 'omitir', shield: 'escudo', ice: 'hielo', turbo: 'turbo',
   pardon: 'paloma', boots: 'botas', purse: 'bolsa', heart: 'corazon', clock: 'reloj', bag: 'mochila', coupon: 'cupon', anchor: 'ancla',
   battle: 'batalla', hard: 'ardua', timed: 'contrarreloj', blocks: 'bloques', mini: 'minijefe', event: 'evento', shop: 'tienda', night: 'noche', boss: 'boss',

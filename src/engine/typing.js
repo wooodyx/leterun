@@ -3,7 +3,8 @@ import { reactive } from 'vue'
 /* Motor de escritura, común a Aventura y Carrera.
    - La primera letra elige la palabra; una letra equivocada no se escribe, solo cuenta como error.
    - La palabra se completa con su última letra. Mayúsculas y minúsculas valen igual; las tildes son obligatorias.
-   - word: { id, text, strict } · strict (boss): un error devuelve la palabra al inicio. */
+   - word: { id, text, strict, born } · strict (boss): un error devuelve la palabra al inicio.
+   - born: errores que había al elegirla. Lo que tiembla es shake - born, para que no herede los errores de otra. */
 export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export const initial = text => fold(text)[0]
 const same = (a, b) => a.toLowerCase() === b.toLowerCase()
@@ -15,6 +16,7 @@ export const createTyper = ({ words = [], onWord, onError } = {}) => {
   const release = () => { st.activeId = null; st.pos = 0 }
 
   const advance = (w) => {
+    if (st.activeId !== w.id) w.born = st.shake
     st.activeId = w.id
     st.pos++
     if (st.pos < w.text.length) return

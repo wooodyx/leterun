@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVENTURE } from '../src/domain/balance.js'
-import { addBlocks, addHelper, addRelic, battleTokens, bossPowers, earn, enemyFor, enter, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
+import { addBlocks, addHelper, addRelic, battleTokens, bossPowers, earn, enemyFor, enter, fallFor, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
 
 const make = () => newRun({ seed: 'z', lang: 'es', level: 'normal', dest: 6 })
 
@@ -66,6 +66,17 @@ describe('partida de Aventura', () => {
     delete old.hero; delete old.biomes
     expect(upgrade(old)).toMatchObject({ hero: 'lete', biomes: [0, 1, 2], lives: 3 })
     expect(upgrade(null)).toBe(null)
+  })
+  it('a mitad de la pelea, el boss siempre pasa al modo disparos', () => {
+    for (let s = 0; s < 50; s++) expect(bossPowers(rngFor(make(), s))[1]).toBe('shots')
+    const { shots, boss } = ADVENTURE
+    expect(boss.at[1]).toBe(0.5)
+    expect(shots.push).toBeGreaterThan(shots.back)
+  })
+  it('las palabras del boss caen más rápido cuanto más difícil es la partida', () => {
+    const at = level => fallFor(newRun({ seed: 'z', lang: 'es', level, dest: 0 }), 'shots').fallMs
+    expect(at('easy')).toBeGreaterThan(at('normal'))
+    expect(at('normal')).toBeGreaterThan(at('hard'))
   })
   it('los bloques se meten entre las palabras sin tocar la frase, y nunca contra un boss', () => {
     let total = 0

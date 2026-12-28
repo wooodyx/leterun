@@ -4,9 +4,11 @@ import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
 import { levelOf, openBiomes } from '../domain/progress.js'
 import { addBlocks, addHelper, addRelic, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
+import { useAlt } from '../engine/useAlt.js'
 import { useEscape } from '../engine/useEscape.js'
 import { progress, saveRun, settings } from '../settings.js'
 import { t } from '../i18n.js'
+import Backpack from '../components/Backpack.vue'
 import Battle from '../components/Battle.vue'
 import Biomes from '../components/Biomes.vue'
 import Heroes from '../components/Heroes.vue'
@@ -163,11 +165,11 @@ const relics = computed(() => run.value.relics.map(id => ({ id, name: t(`r_${id}
 const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista' }
 const art = computed(() => ART[stage.kind === 'event' ? stage.data.kind : stage.kind])
 
-/* ---------- pausa: '' · pause · settings. El nodo sigue montado debajo, con el tiempo detenido ---------- */
+/* ---------- encima del nodo: '' · bag (mochila) · pause · settings. El nodo sigue montado debajo, con el tiempo detenido ---------- */
 const over = ref('')
 let late = null // combate que terminó justo al pausar
 const whenBack = fn => (...args) => { if (over.value) late = () => fn(...args); else fn(...args) }
-const onBattle = whenBack(battleDone)
+const onBattle = whenBack(battleDone), onWall = whenBack(wallDone)
 const pause = () => {
   if (stage.kind === 'hero') return emit('exit')
   if (stage.kind === 'route') return route.value.back()
@@ -179,6 +181,13 @@ const resume = () => {
   late = null
 }
 useEscape(pause)
+/* Alt abre y cierra la mochila mientras hay partida */
+const bag = () => {
+  if (['hero', 'route', 'end'].includes(stage.kind)) return
+  if (over.value === 'bag') resume()
+  else if (!over.value) over.value = 'bag'
+}
+useAlt(bag)
 /* lo que se cambia en ajustes vale desde el próximo nodo */
 watch(() => [settings.lang, settings.level], ([lang, level]) => {
   Object.assign(run.value, { lang, level })
@@ -192,7 +201,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   <Biomes v-else-if="stage.kind === 'route'" ref="route" @pick="begin" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :inert="!!over">
-      <TopBar :title="t('zones')[biomeOf(run)]" :sub="isSolo(run) ? t('oneRound') : t('zone', { n: run.zone + 1, total: run.biomes.length })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
+      <TopBar :title="t('zones')[biomeOf(run)]" :sub="isSolo(run) ? t('oneRound') : t('zone', { n: run.zone + 1, total: run.biomes.length })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">
         <span v-if="badge" class="badge" :class="{ boss: badge.boss }">{{ badge.text }}
           <span v-if="badge.total" class="pips" role="img" :aria-label="t('wordOf', { n: badge.at + 1, total: badge.total })"><i v-for="n in badge.total" :key="n" :class="{ done: n <= badge.at, now: n === badge.at + 1 }" /></span>
         </span>
@@ -201,11 +210,12 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
       <RunMap v-else-if="stage.kind === 'map'" :run="run" @enter="open" />
       <template v-else-if="stage.kind === 'relic'"><RunMap :run="run" still /><RelicModal :key="stage.n" :board="board" @pick="choose" @pause="pause" /></template>
       <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
-      <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="wallDone" />
+      <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="onWall" />
       <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />
       <Place v-else-if="board" :key="stage.n" :board="board" :zone="biomeOf(run) + 1" :art="art" @pick="choose" />
     </section>
-    <div v-if="over" class="over">
+    <Backpack v-if="over === 'bag'" :run="run" @close="resume" />
+    <div v-else-if="over" class="over">
       <Settings v-if="over === 'settings'" in-run @exit="over = 'pause'" />
       <Pause v-else :run="run" :on-map="stage.kind === 'map'" @resume="resume" @settings="over = 'settings'" @exit="emit('exit')" />
     </div>

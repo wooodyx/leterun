@@ -99,12 +99,15 @@ export const addBlocks = (run, kind, tokens, rng) => {
   list.forEach((w, i) => { if (w.text) { blocks[i] = w; list[i] = w.text } })
   return { tokens: list, blocks }
 }
-/* poderes que usará un boss, en orden: ink (tapa letras) · rush (corre) · wall (bloque que no suma recorrido) */
-export const bossPowers = rng => shuffle(['ink', 'rush', 'wall'], rng).slice(0, A.boss.at.length)
-/* ritmo del muro: cae y sale más rápido según el nivel y la zona */
-export const wallFor = (run) => {
+/* poderes que usará un boss, en orden: ink (tapa letras) · rush (corre) · wall (bloque que no suma recorrido) y, a mitad de la pelea, shots (modo disparos) */
+export const bossPowers = (rng) => {
+  const [first, ...rest] = shuffle(['ink', 'rush', 'wall'], rng)
+  return [first, 'shots', ...rest].slice(0, A.boss.at.length)
+}
+/* ritmo de lo que cae (wall · shots): baja y sale más rápido según el nivel y la zona */
+export const fallFor = (run, kind) => {
   const k = A.levels[run.level] * speedOf(run)
-  return { fallMs: A.wall.fallMs / k, gapMs: A.wall.gapMs / k }
+  return { fallMs: A[kind].fallMs / k, gapMs: A[kind].gapMs / k }
 }
 export const enemyFor = (run, kind) => {
   const wpm = A.wpm[kind] * A.levels[run.level] * speedOf(run) * (1 + A.rowSpeed * Math.max(0, run.row))

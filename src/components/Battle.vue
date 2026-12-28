@@ -10,10 +10,12 @@ import { t } from '../i18n.js'
 import Ball from './Ball.vue'
 import BossWarning from './BossWarning.vue'
 import ColorBlock from './ColorBlock.vue'
+import Combo from './Combo.vue'
 import HelperCard from './HelperCard.vue'
 import KeyCatcher from './KeyCatcher.vue'
 import KeyWord from './KeyWord.vue'
 import Lane from './Lane.vue'
+import Shooter from './Shooter.vue'
 import ZoneScene from './ZoneScene.vue'
 
 const props = defineProps({
@@ -29,7 +31,7 @@ const hero = HEROES[props.run.hero]
 /* copia propia: el muro del boss mete una palabra más, que no suma recorrido */
 const tokens = reactive([...props.tokens]), blocks = reactive({ ...props.blocks })
 const total = props.tokens.reduce((n, w) => n + w.length, 0)
-const st = reactive({ index: 0, typed: 0, foe: 0, started: false, wait: props.enemy.delay, ice: 0, shield: 0, guard: 0, charges: hero.uses, cast: 0, warn: 0, ink: 0, rush: 0, over: false, won: false })
+const st = reactive({ index: 0, typed: 0, foe: 0, started: false, wait: props.enemy.delay, ice: 0, shield: 0, guard: 0, charges: hero.uses, cast: 0, warn: 0, ink: 0, rush: 0, shots: false, combo: 0, hits: 0, hitMs: 0, over: false, won: false })
 const bad = ref(null) // último error, mientras siga pendiente la letra: { typed, need, by }
 let pardon = has(props.run, 'pardon')
 const walled = i => !!blocks[i]?.wall
@@ -43,10 +45,24 @@ const finish = (won) => {
   typer.st.blocked = true
   setTimeout(() => emit('done', { won, errors: typer.st.errors }), 650)
 }
+/* combo contra el boss: palabras seguidas sin error. La que tuvo un error no cuenta */
+let dirty = false
+const breakCombo = () => { st.combo = 0; dirty = true }
+const goodWord = () => {
+  if (dirty) { dirty = false; return }
+  if (!boss || ++st.combo < ADVENTURE.combo.words) return
+  st.combo = 0
+  st.hits++
+  st.hitMs = 1500
+  st.foe = Math.max(0, st.foe - ADVENTURE.combo.back)
+}
+const born = ref(0) // errores que había al salir la palabra actual: no tiembla por los anteriores
 const typer = createTyper({
   words: word(0),
   onWord: (w) => {
     props.run.words++
+    goodWord()
+    born.value = typer.st.shake
     if (!walled(st.index)) st.typed += w.text.length
     st.index++
     typer.setWords(word(st.index))
@@ -57,6 +73,7 @@ const typer = createTyper({
     if (pardon) { pardon = false; bad.value.by = 'missPardon'; return true }
     if (st.shield) { st.shield--; bad.value.by = 'missShield'; return true }
     props.run.errors++
+    breakCombo()
     if (st.started) st.foe += ADVENTURE.errorPush
     return false
   },
@@ -107,6 +124,8 @@ const result = ref(null) // { id, blocked }: lo último que pasó, mientras se m
 let shown = 0
 const cast = () => {
   const id = props.powers[st.cast++]
+  /* no se anula: el escudo, si hay, para el primer golpe */
+  if (id === 'shots') { st.shots = true; bad.value = null; return }
   const blocked = st.shield > 0 || st.guard > 0 || st.ice > 0
   result.value = { id, blocked }
   shown = 1600
@@ -132,13 +151,28 @@ const bossTurn = (dt) => {
     if (st.warn <= 0) cast()
   } else if (st.cast < props.powers.length && mine.value >= B.at[st.cast]) st.warn = B.warnMs
 }
+/* ---------- modo disparos: la carrera espera mientras dura ---------- */
+const S = ADVENTURE.shots
+const onHit = () => {
+  if (st.shield) { st.shield--; return }
+  st.combo = 0
+  st.foe += S.push
+  if (st.foe < total) return
+  st.shots = false
+  finish(false)
+}
+const onDown = () => { props.run.words++; goodWord(); st.foe = Math.max(0, st.foe - S.back) }
+const onMiss = () => { props.run.errors++; breakCombo(); typer.st.errors++ }
+const shotsDone = () => { st.shots = false; st.wait = Math.max(st.wait, S.backMs) }
 const warning = computed(() => {
   if (st.over) return null
   if (st.warn > 0) return { id: props.powers[st.cast], left: st.warn / B.warnMs, secs: secs(st.warn) }
   return result.value
 })
 useFrame((now, dt) => {
-  if (!st.started || st.over || props.paused) return
+  if (props.paused) return
+  if (st.hitMs > 0) st.hitMs -= dt
+  if (!st.started || st.over || st.shots) return
   for (const k of ['guard', 'ink', 'rush']) if (st[k] > 0) st[k] -= dt
   bossTurn(dt)
   if (st.wait > 0) st.wait -= dt
@@ -201,6 +235,7 @@ const status = computed(() => {
     if (props.strict && !by && !walled(st.index)) return { a: t('strictMiss'), tone: 'bad' }
     return { a: t('missA', { bad: quote(typed), c: quote(need) }), b: t(by || 'missB'), tone: 'bad' }
   }
+  if (st.hitMs > 0) return { a: t('comboA'), b: t('comboB', { n: ADVENTURE.combo.back }), tone: 'ok' }
   if (idle.value) return { b: t('mistNo') }
   if (st.guard > 0) return { a: t('guardA', { n: secs(st.guard) }), b: t('guardB'), tone: 'good', live: true }
   if (blocks[current.value.i]) return { a: t('blockA'), b: t(walled(current.value.i) ? 'wallNote' : 'blockB'), tone: 'good' }
@@ -209,7 +244,7 @@ const status = computed(() => {
   if (!st.started) return { a: t('startA', { c: quote(current.value.text[0]) }), b: t('startB') }
   if (st.ice > 0 && st.wait <= 0) return { a: t('iceA', { n: secs(st.ice) }), b: st.shield ? t('iceB') : '', tone: 'cold', live: true }
   if (st.shield) return { b: t('shieldOn') }
-  if (st.wait > 0) return { b: t('waitA', { n: secs(st.wait) }), live: true }
+  if (st.wait > 0) return { b: t(st.foe > 0 ? 'waitB' : 'waitA', { n: secs(st.wait) }), live: true }
   return props.strict ? { a: t('strictA'), b: t('strictB'), tone: 'bad' } : {}
 })
 </script>
@@ -217,17 +252,19 @@ const status = computed(() => {
 <template>
   <div class="battle">
     <KeyCatcher tab @char="onChar" @power="useHelper" @release="release" @cycle="cycle" />
-    <section class="stage">
+    <Shooter v-if="st.shots" :run="run" :char="foeChar" :mine="mine" :foe="foe" :shield="st.shield > 0" :combo="st.combo" :hits="st.hits" :combo-hit="st.hitMs > 0" :paused="paused" @hit="onHit" @down="onDown" @miss="onMiss" @done="shotsDone" />
+    <section v-show="!st.shots" class="stage">
       <ZoneScene :zone="zone" :boss="boss" />
       <BossWarning v-if="warning" v-bind="warning" />
+      <Combo v-if="boss" class="chain" :n="st.combo" :hit="st.hitMs > 0" />
       <div class="ways">
         <Lane :name="foeName" :p="foe" :color="1"><Ball :char="foeChar" :frozen="st.ice > 0 && st.wait <= 0" /></Lane>
         <Lane :name="t('you')" :p="mine" me><Ball :face="face" :hero="run.hero" :shield="st.shield > 0 || st.guard > 0" /></Lane>
       </div>
     </section>
-    <div class="desk">
-      <div v-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake" /></div>
-      <KeyWord v-else :key="current.i" :text="current.text" :pos="current.pos" :bad="!!bad" :inked="st.ink > 0" :strict="strict" :shake="typer.st.shake" />
+    <div v-show="!st.shots" class="desk">
+      <div v-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake - born" /></div>
+      <KeyWord v-else :key="current.i" :text="current.text" :pos="current.pos" :bad="!!bad" :inked="st.ink > 0" :strict="strict" :shake="typer.st.shake - born" />
       <!-- los segundos que corren no se anuncian: cambian diez veces por segundo -->
       <p class="note" :role="status.live ? undefined : 'status'"><b v-if="status.a" :class="status.tone">{{ status.a }}</b> {{ status.b }}</p>
       <p class="text" :class="{ small: strict }"><span class="past">{{ phrase.before }}</span>{{ phrase.before && sep }}<span class="now">{{ phrase.now }}</span>{{ phrase.after && sep }}{{ phrase.after }}</p>
@@ -251,14 +288,15 @@ const status = computed(() => {
 .note .bad { color: var(--bad); }
 .note .cold { color: var(--ice); }
 .note .good { color: var(--accent); }
+.note .ok { color: var(--ok); }
+.chain { position: absolute; top: 16px; right: 32px; }
 .text { max-width: 1000px; margin: 0; font-size: var(--text-phrase); line-height: 1.6; text-align: center; text-wrap: balance; }
 .text.small { font-size: var(--text-l); }
 .past { color: var(--done); }
 .now { color: var(--accent); font-weight: 650; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
 /* cinturón: una correa cosida con un bolsillo por objeto */
 .helpers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; max-width: 1180px; padding: 8px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 2px 0 var(--line), 0 7px 0 var(--panel-edge), 0 14px 18px rgb(0 0 0 / .3); }
-.wall { display: grid; place-items: center; height: calc(var(--key-max, 72px) * var(--scale) * 1.333); font-size: calc(var(--key-max, 72px) * .66 * var(--scale)); animation: drop .26s ease-in; }
-@keyframes drop { from { transform: translateY(-46px); } }
+.wall { display: grid; place-items: center; height: calc(var(--key-max, 72px) * var(--scale) * 1.333); font-size: calc(var(--key-max, 72px) * .66 * var(--scale)); }
 .fire { display: none; }
 /* portátiles bajos: se aprieta el tablero para que el paisaje y el boss sigan a la vista */
 @media (min-width: 601px) and (max-height: 740px) {
@@ -272,6 +310,7 @@ const status = computed(() => {
 }
 @media (max-width: 600px) {
   .stage { height: clamp(150px, 100vh - 540px, 306px); }
+  .chain { top: 8px; right: 8px; }
   .ways { right: 16px; bottom: 10px; left: 16px; gap: 8px; }
   .desk { max-height: none; padding: 34px 16px 24px; }
   .text { font-size: var(--text-l); }

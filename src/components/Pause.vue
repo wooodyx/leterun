@@ -4,7 +4,6 @@ import { useEscape } from '../engine/useEscape.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
 import { biomeOf } from '../domain/run.js'
-import Backpack from './Backpack.vue'
 import ChoiceBoard from './ChoiceBoard.vue'
 import KeyTitle from './KeyTitle.vue'
 import ZoneScene from './ZoneScene.vue'
@@ -25,7 +24,6 @@ const options = computed(() => [
     <div class="back"><ZoneScene :zone="biomeOf(run) + 1" dim /></div>
     <main>
       <KeyTitle :text="t('pause')" :max="64" />
-      <Backpack :run="run" />
       <ChoiceBoard :options="options" :hint="false" @pick="emit($event)" />
     </main>
   </section>

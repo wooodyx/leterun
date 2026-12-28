@@ -3,7 +3,7 @@
 import { computed, reactive, ref } from 'vue'
 import { ADVENTURE } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
-import { biomeOf, wallFor } from '../domain/run.js'
+import { biomeOf, fallFor } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
@@ -14,7 +14,7 @@ import ZoneScene from './ZoneScene.vue'
 const props = defineProps({ run: { type: Object, required: true }, paused: Boolean })
 const emit = defineEmits(['done'])
 const W = ADVENTURE.wall, LANES = [0, 1, 2]
-const { fallMs, gapMs } = wallFor(props.run)
+const { fallMs, gapMs } = fallFor(props.run, 'wall')
 const st = reactive({ started: false, out: 0, broken: 0, gone: 0, wait: gapMs, over: false })
 const bad = ref(false)
 const typer = createTyper({

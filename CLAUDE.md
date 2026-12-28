@@ -47,8 +47,10 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
   bolsillo del cinturón. En las escenas, `asHero` reemplaza al jugador amarillo, así que un dibujo nuevo debe usar sus mismos dos círculos.
 - Bloques de color (`domain/blocks.js`): fondo, tinta y palabra son tres colores distintos; se escribe la palabra. Salen en batallas sencillas y arduas
   (`addBlocks`) y en su propio nodo (`Wall.vue`, que no quita vidas).
-- Poderes del boss (`ADVENTURE.boss`, lógica en `Battle.vue`): tinta, embestida y muro, solo en Aventura. Avisan antes de lanzarse y los anula un escudo,
+- Poderes del boss (`ADVENTURE.boss`, lógica en `Battle.vue`): tinta, embestida, muro y modo disparos, solo en Aventura. Avisan antes de lanzarse y los anula un escudo,
   la guardia o el hielo. La palabra del muro no suma recorrido ni es estricta.
+  Combo (`ADVENTURE.combo`): varias palabras seguidas sin error le pegan al boss, en la carrera y en los disparos.
+  El modo disparos (`Shooter.vue`, a mitad de toda pelea de boss) no se anula: la carrera se detiene, bajan palabras y cada una que llega le da letras al boss.
 - Niveles (`domain/progress.js`, números en `PROGRESS`): cada zona superada da experiencia, que se guarda aparte de la partida (`progress` en
   `settings.js`); cada nivel abre el siguiente bioma. Se suma en `zoneWon`, junto con el guardado, para que recargar no la repita.
 - Campo nuevo en `run` → darle valor en `upgrade()`, para no romper las partidas guardadas.
@@ -77,6 +79,8 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
   La marca `<!--enemigo-->` o `<!--boss-->` de una escena se reemplaza por el personaje de esa zona.
 - Ajustes (`settings.js`) pone las clases `text-*` y `motion-*` en `<html>`. Los tamaños de texto se multiplican por `var(--scale)`, y
   `motion-less` quita todas las animaciones: no usar `prefers-reduced-motion` en los componentes.
+- Mochila (`Backpack.vue`): Alt sola (`useAlt`) o el botón de la barra la abren y cierran en toda la partida (`bag()` en `Adventure.vue`), con el nodo detenido como en
+  pausa. Tab es para elegir ayuda en batalla.
 - Pausa (Esc, solo en Aventura) se monta encima del nodo sin desmontarlo: `Battle` y `Timed` reciben `paused`. Solo escucha el último `KeyCatcher`
   montado y `useEscape` llama solo a la última pantalla abierta. Idioma y ritmo cambiados en pausa valen desde el próximo nodo.
 - Colores y medidas en `src/tokens.css`; los componentes llevan estilos `scoped`. Los SVG están en `src/assets/svg/` y se usan con `Icon`, `Ball` y `ZoneScene` (`src/icons.js` asocia ids del juego con archivos).

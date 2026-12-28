@@ -28,7 +28,7 @@ const label = computed(() => (props.pos < chars.value.length ? t('wordState', { 
 </template>
 
 <style scoped>
-.fit { --key-top: calc(var(--key-max, 72px) * var(--scale)); container-type: inline-size; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--key-top) * 1.333); animation: enter .22s ease-out; }
+.fit { --key-top: calc(var(--key-max, 72px) * var(--scale)); container-type: inline-size; display: flex; align-items: center; justify-content: center; width: 100%; height: calc(var(--key-top) * 1.333); }
 .keys {
   --key-w: min(var(--key-top), calc(100cqw / var(--fit)));
   --key-h: calc(var(--key-w) * 1.22); --key-text: calc(var(--key-w) * .72); --key-gap: calc(var(--key-w) * .11); --key-depth: calc(var(--key-w) * .11);
@@ -37,7 +37,6 @@ const label = computed(() => (props.pos < chars.value.length ? t('wordState', { 
 .keys .blot { background: #0b1418; box-shadow: 0 var(--key-depth) 0 #000, inset 0 0 0 2px #3b2f58; }
 .shake0 { animation: shake0 var(--t-shake); }
 .shake1 { animation: shake1 var(--t-shake); }
-@keyframes enter { from { transform: translateY(-16px); } }
 /* dos nombres para que la animación se repita con cada error */
 @keyframes shake0 { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
 @keyframes shake1 { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }

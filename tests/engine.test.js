@@ -26,6 +26,15 @@ describe('motor de escritura', () => {
     write(t, 'b')
     expect(t.st.pos).toBe(1)
   })
+  it('una palabra no hereda el temblor de los errores anteriores', () => {
+    const typer = createTyper({ words: [{ id: 1, text: 'sol' }, { id: 2, text: 'mar' }] })
+    for (const c of 'sxx') typer.type(c)
+    typer.release()
+    typer.type('m')
+    expect(typer.st.shake - typer.active().born).toBe(0)
+    typer.type('x')
+    expect(typer.st.shake - typer.active().born).toBe(1)
+  })
   it('en el boss un error reinicia la palabra, salvo que se perdone', () => {
     let pardon = false
     const t = createTyper({ words: [{ id: 1, text: 'murciélago', strict: true }], onError: () => pardon })

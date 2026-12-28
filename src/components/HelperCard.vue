@@ -13,7 +13,7 @@ defineProps({ id: { type: String, default: '' }, uses: { type: Number, default: 
     <div v-if="id" class="body">
       <div class="name">{{ t(`h_${id}`) }}</div>
       <div class="desc">{{ desc }}</div>
-      <div v-if="active || selected || (hero && !uses)" class="tip" :class="{ active }">{{ t(active ? 'activeNow' : selected ? 'fireTip' : 'spent') }}</div>
+      <div v-if="active || selected || hero || uses" class="tip" :class="{ active }">{{ t(active ? 'activeNow' : selected ? 'fireTip' : uses ? 'pickTip' : 'spent') }}</div>
     </div>
     <div v-else class="body desc">{{ t('freeSlot') }}</div>
   </div>

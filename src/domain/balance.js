@@ -19,8 +19,13 @@ export const ADVENTURE = {
   relicPrice: 80,
   /* bloques de color en mitad de una batalla: probabilidad de cada uno, por zona */
   fightBlocks: [[0.5], [0.8, 0.3], [1, 0.5]],
-  /* poderes del boss: avisa y lanza al llegar a cada punto del recorrido. Escudo, guardia o hielo activos lo anulan */
-  boss: { at: [0.35, 0.7], warnMs: 2000, inkMs: 4000, rushMs: 2000, rushMult: 2 },
+  /* poderes del boss: avisa y lanza al llegar a cada punto del recorrido. Escudo, guardia o hielo activos lo anulan.
+     El segundo siempre es el modo disparos (shots) */
+  boss: { at: [0.25, 0.5, 0.75], warnMs: 2000, inkMs: 4000, rushMs: 2000, rushMult: 2 },
+  /* contra un boss: cada `words` palabras seguidas sin error le pegan, y pierde `back` letras */
+  combo: { words: 3, back: 4 },
+  /* modo disparos: bajan palabras del boss. push: letras que gana si una te llega · back: las que pierde por cada una derribada */
+  shots: { count: 8, max: 3, fallMs: 8000, gapMs: 2600, push: 6, back: 2, endMs: 1100, backMs: 1000 },
   /* evento propio: caen bloques y hay que romperlos antes de que toquen el suelo */
   wall: { count: 12, max: 3, fallMs: 8500, gapMs: 2600, coin: 4, perfect: 15 },
 }
