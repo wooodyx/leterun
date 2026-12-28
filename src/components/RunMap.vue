@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { narrow } from '../engine/narrow.js'
 import { NODES } from '../domain/map.js'
-import { reachable } from '../domain/run.js'
-import { CHARS, ICONS, ICON_OF } from '../icons.js'
+import { biomeOf, reachable } from '../domain/run.js'
+import { asHero, CHARS, ICONS, ICON_OF } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
 import ZoneScene from './ZoneScene.vue'
@@ -74,7 +74,7 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
 <template>
   <div class="map-screen">
     <section class="land">
-      <ZoneScene :zone="run.zone + 1" dim />
+      <ZoneScene :zone="biomeOf(run) + 1" dim />
       <svg class="map" :viewBox="size.box" role="img" :aria-label="t('mapOf', { n: run.zone + 1 })">
         <path v-for="(l, i) in lines" :key="i" class="road" :d="l.d" :class="{ on: l.on, open: l.open, hover: l.hover }" />
         <g :transform="`translate(${at(-1, 0).x} ${at(-1, 0).y}) scale(${size.k})`">
@@ -90,10 +90,10 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
           </template>
         </g>
         <g :class="boss.state" :transform="`translate(${boss.x} ${boss.y}) scale(${size.boss})`">
-          <circle r="62" class="lair" /><g transform="translate(0 8) scale(1.4)" v-html="CHARS[`boss-${run.zone + 1}-circulo`]" />
+          <circle r="62" class="lair" /><g transform="translate(0 8) scale(1.4)" v-html="CHARS[`boss-${biomeOf(run) + 1}-circulo`]" />
           <g transform="translate(0 88)"><rect x="-40" y="-16" width="80" height="30" rx="7" class="tag" /><text y="5" class="tag-text">{{ t('n_boss') }}</text></g>
         </g>
-        <g :transform="`translate(${here.x} ${here.y - 46 * size.k}) scale(${0.9 * size.k})`" v-html="CHARS['jugador-ok']" />
+        <g :transform="`translate(${here.x} ${here.y - 46 * size.k}) scale(${0.9 * size.k})`" v-html="asHero(CHARS['jugador-ok'], run.hero)" />
       </svg>
     </section>
     <main class="ways">

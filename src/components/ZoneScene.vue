@@ -1,19 +1,20 @@
 <script setup>
-/* Paisaje de una zona (1 a 3), pegado al suelo. El boss va detrás de la loma: el SVG trae la marca <!--boss-->
+/* Paisaje de un bioma (1 a 7), pegado al suelo. El boss va detrás de la loma: el SVG trae la marca <!--boss-->
    art: dibujo de escenas/ delante del paisaje · foe: personaje que ocupa su marca <!--enemigo--> o <!--boss-->
    near: encuadre cerrado (tienda, noche, eventos) · focus: x que queda en el centro en móvil y tableta */
-import { computed } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { slim } from '../engine/narrow.js'
-import { CHARS, SCENES, ZONES } from '../icons.js'
+import { asHero, CHARS, SCENES, ZONES } from '../icons.js'
 
 const props = defineProps({ zone: { type: Number, required: true }, boss: Boolean, dim: Boolean, art: { type: String, default: '' }, foe: { type: String, default: '' }, near: Boolean, focus: { type: Number, default: 640 } })
-const BOSS = { 1: { x: 850, y: 176, k: 0.68 }, 2: { x: 620, y: 170, k: 0.66 }, 3: { x: 1050, y: 186, k: 0.62 } }
-const FOCUS = { 1: 895, 2: 1000, 3: 740 } // qué parte se ve en pantallas estrechas
+const BOSS = { 1: { x: 850, y: 176, k: 0.68 }, 2: { x: 620, y: 170, k: 0.66 }, 3: { x: 1050, y: 186, k: 0.62 }, 4: { x: 850, y: 170, k: 0.66 }, 5: { x: 850, y: 172, k: 0.66 }, 6: { x: 850, y: 176, k: 0.66 }, 7: { x: 850, y: 176, k: 0.66 } }
+const FOCUS = { 1: 895, 2: 1000, 3: 740, 4: 640, 5: 560, 6: 400, 7: 560 } // qué parte se ve en pantallas estrechas
+const hero = inject('hero', ref('lete')) // el de la partida en curso
 const body = computed(() => {
   const b = BOSS[props.zone]
   const land = ZONES[`zona-${props.zone}`].replace('<!--boss-->', props.boss ? `<g transform="translate(${b.x} ${b.y}) scale(${b.k})">${CHARS[`boss-${props.zone}`]}</g>` : '')
   const veil = props.dim && props.art ? '<rect y="-500" width="1280" height="900" fill="#10292F" fill-opacity=".5"/>' : ''
-  return land + veil + (SCENES[props.art] || '').replace(/<!--(enemigo|boss)-->/, props.foe)
+  return land + veil + asHero(SCENES[props.art] || '', hero.value).replace(/<!--(enemigo|boss)-->/, props.foe)
 })
 const center = computed(() => (props.boss ? BOSS[props.zone].x : FOCUS[props.zone]))
 const box = computed(() => {
@@ -41,5 +42,9 @@ const box = computed(() => {
 .z1 { background: var(--z1-sky); }
 .z2 { background: var(--z2-sky); }
 .z3 { background: var(--z3-sky); }
+.z4 { background: var(--z4-sky); }
+.z5 { background: var(--z5-sky); }
+.z6 { background: var(--z6-sky); }
+.z7 { background: var(--z7-sky); }
 @media (max-width: 600px) { .land { left: clamp(100% - 1280px, 50% - var(--focus), 0px); width: 1280px; transform: none; } }
 </style>

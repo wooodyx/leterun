@@ -2,9 +2,8 @@
 export const DOUBLE_MS = 300
 
 export const ADVENTURE = {
-  zones: 3,
-  lives: 3,
-  slots: 3, // ayudas distintas que se pueden llevar
+  zones: 3, // zonas de una partida; cada una toma un bioma distinto
+  biomes: 7,
   levels: { easy: 0.65, normal: 1, hard: 1.4 },
   /* velocidad del enemigo en palabras por minuto (5 letras = 1 palabra) */
   wpm: { battle: 20, hard: 28, mini: 22, boss: 24 },
@@ -15,6 +14,22 @@ export const ADVENTURE = {
   timedMs: 30000,
   lettersPerCoin: 4,
   relicPrice: 80,
+  /* bloques de color en mitad de una batalla: probabilidad de cada uno, por zona */
+  fightBlocks: [[0.5], [0.8, 0.3], [1, 0.5]],
+  /* poderes del boss: avisa y lanza al llegar a cada punto del recorrido. Escudo, guardia o hielo activos lo anulan */
+  boss: { at: [0.35, 0.7], warnMs: 2000, inkMs: 4000, rushMs: 2000, rushMult: 2 },
+  /* evento propio: caen bloques y hay que romperlos antes de que toquen el suelo */
+  wall: { count: 12, max: 3, fallMs: 8500, gapMs: 2600, coin: 4, perfect: 15 },
+}
+
+/* experiencia por superar cada zona, y la total que pide cada nivel. Cada nivel después del primero abre un bioma */
+export const PROGRESS = { zoneXp: [100, 150, 200], levels: [0, 100, 300, 600, 1000], startBiomes: 3 }
+
+/* lives y slots (ayudas distintas) son los de inicio · power: se recarga en cada combate, `uses` veces */
+export const HEROES = {
+  lete: { lives: 3, slots: 3, power: 'dash', uses: 2, fill: 3 }, // escribe letras
+  bruma: { lives: 2, slots: 3, power: 'mist', uses: 1, back: 8 }, // el enemigo retrocede letras
+  yunque: { lives: 3, slots: 2, power: 'guard', uses: 1, ms: 4000 }, // los errores no cuentan
 }
 
 export const HELPERS = {

@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { leave } from './net/room.js'
-import { loadRun, saveRun } from './settings.js'
+import { loadRun } from './settings.js'
 import Adventure from './screens/Adventure.vue'
 import Home from './screens/Home.vue'
 import HowTo from './screens/HowTo.vue'
@@ -13,7 +13,7 @@ const screen = ref(invite.value ? 'race' : 'home')
 const saved = ref(loadRun())
 
 const go = (id) => {
-  if (id === 'adventure') { saveRun(null); saved.value = null }
+  if (id === 'adventure') saved.value = null // la guardada se reemplaza al elegir héroe
   screen.value = id === 'resume' ? 'adventure' : id
 }
 const home = () => {

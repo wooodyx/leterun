@@ -1,7 +1,8 @@
 <script setup>
 /* Resultado de un nodo: título en teclas sobre su dibujo y una palabra para seguir.
-   data: { art, look, title, text, coins?, life?, foe? } · foe: 'enemy' | 'mini' | 'boss' */
+   data: { art, look, title, text, coins?, life?, foe?, biome? } · biome: presenta ese bioma con su boss, sin dibujo encima · foe: 'enemy' | 'mini' | 'boss' */
 import { computed } from 'vue'
+import { biomeOf } from '../domain/run.js'
 import { CHARS } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
@@ -12,7 +13,7 @@ import ZoneScene from './ZoneScene.vue'
 
 const props = defineProps({ data: { type: Object, required: true }, run: { type: Object, required: true } })
 const emit = defineEmits(['next'])
-const zone = props.run.zone + 1 // fijo: al seguir puede cambiar la zona
+const zone = (props.data.biome ?? biomeOf(props.run)) + 1 // fijo: al seguir puede cambiar la zona
 const foe = computed(() => {
   if (props.data.art === 'zona') return CHARS[`boss-${zone}`]
   switch (props.data.foe) {
@@ -21,13 +22,13 @@ const foe = computed(() => {
     default: return CHARS[`enemigo-zona-${zone}`]
   }
 })
-const FOCUS = { victoria: 585, derrota: 590, tiempo: 620, zona: 520 }
+const FOCUS = { victoria: 585, derrota: 590, tiempo: 620, zona: 520, cofre: 590 }
 const options = computed(() => [{ id: 'next', title: t('next'), look: 'bare' }])
 </script>
 
 <template>
   <div class="notice">
-    <section class="view"><ZoneScene :zone="zone" :art="data.art" :foe="foe" :focus="FOCUS[data.art]" /></section>
+    <section class="view"><ZoneScene :zone="zone" :art="data.art" :boss="data.biome != null" :foe="foe" :focus="FOCUS[data.art]" /></section>
     <main>
       <KeyTitle :text="data.title" :look="data.look" :max="data.title.length > 10 ? 80 : 92" />
       <p class="detail">

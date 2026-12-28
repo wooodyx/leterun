@@ -1,12 +1,15 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
-import { addHelper, addRelic, battleTokens, canAdd, earn, enemyFor, enter, has, heal, newRun, nextZone, offerRelics, priceOf, rngFor } from '../domain/run.js'
+import { computed, provide, reactive, ref, watch } from 'vue'
+import { ADVENTURE as A, HELPERS, PROGRESS } from '../domain/balance.js'
+import { levelOf, openBiomes } from '../domain/progress.js'
+import { addBlocks, addHelper, addRelic, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
 import { useEscape } from '../engine/useEscape.js'
-import { saveRun, settings } from '../settings.js'
+import { progress, saveRun, settings } from '../settings.js'
 import { t } from '../i18n.js'
 import Battle from '../components/Battle.vue'
+import Biomes from '../components/Biomes.vue'
+import Heroes from '../components/Heroes.vue'
 import Notice from '../components/Notice.vue'
 import Pause from '../components/Pause.vue'
 import Place from '../components/Place.vue'
@@ -14,46 +17,62 @@ import RunEnd from '../components/RunEnd.vue'
 import RunMap from '../components/RunMap.vue'
 import Timed from '../components/Timed.vue'
 import TopBar from '../components/TopBar.vue'
+import Wall from '../components/Wall.vue'
 import Settings from './Settings.vue'
 
 const props = defineProps({ saved: { type: Object, default: null } })
 const emit = defineEmits(['exit'])
 
-const create = () => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level })
-const run = ref(props.saved || create())
-saveRun(run.value)
-/* stage.kind: map · battle · timed · shop · night · event · relic · note · end */
-const stage = reactive({ kind: 'map', n: 0, data: null })
+const create = (hero, biomes) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, biomes, open: openBiomes(progress.xp) })
+const run = ref(upgrade(props.saved) || create())
+provide('hero', computed(() => run.value.hero))
+/* stage.kind: hero · route (biomas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
+const stage = reactive({ kind: props.saved ? 'map' : 'hero', n: 0, data: null })
 const badge = ref(null) // etiqueta de la barra: la pone la batalla en curso
 const show = (kind, data = null) => { badge.value = null; Object.assign(stage, { kind, data, n: stage.n + 1 }) }
 
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
+/* la partida anterior se reemplaza aquí, no antes: volver sin elegir la conserva */
+const begin = (biomes) => { run.value = create(stage.data.hero, [...biomes]); toMap() }
+const route = ref(null)
 const note = (data, after) => show('note', { ...data, after })
 const end = (won) => {
   saveRun(null)
   const { zone, words, errors } = run.value
-  show('end', { won, zone, words, errors })
+  show('end', { won, zone, biome: biomeOf(run.value), words, errors })
 }
 const relicOffer = (after) => {
   const ids = offerRelics(run.value, 3, rngFor(run.value, 'relic'))
   if (ids.length) show('relic', { ids, after })
   else after()
 }
-const fight = (kind, extra = {}) => show('battle', {
-  kind, tokens: battleTokens(run.value, kind, rngFor(run.value, `fight-${stage.n}`)), enemy: enemyFor(run.value, kind),
-  strict: kind === 'mini' || kind === 'boss', ...extra,
-})
+const fight = (kind, extra = {}) => {
+  const rng = rngFor(run.value, `fight-${stage.n}`)
+  show('battle', {
+    kind, ...addBlocks(run.value, kind, battleTokens(run.value, kind, rng), rng), enemy: enemyFor(run.value, kind),
+    strict: kind === 'mini' || kind === 'boss', powers: kind === 'boss' ? bossPowers(rng) : [], ...extra,
+  })
+}
 const open = (node) => {
   enter(run.value, node)
   switch (node.kind) {
-    case 'timed': case 'shop': case 'night': return show(node.kind)
+    case 'timed': case 'blocks': case 'shop': case 'night': return show(node.kind)
     case 'event': return show('event', makeEvent())
     default: return fight(node.kind)
   }
 }
 
-const afterZone = () => (nextZone(run.value) ? toMap() : end(true))
+/* la experiencia se suma a la vez que se guarda el avance: recargar no la repite */
+const afterZone = () => {
+  const before = levelOf(progress.xp)
+  progress.xp += PROGRESS.zoneXp[run.value.zone]
+  const more = nextZone(run.value), level = levelOf(progress.xp), next = more ? toMap : () => end(true)
+  saveRun(more ? run.value : null)
+  if (level === before) return next()
+  const biome = openBiomes(progress.xp) - 1
+  note({ biome, look: 'win', title: t('newBiome'), text: t('newBiomeD', { n: level, name: t('zones')[biome] }) }, next)
+}
 const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
   if (!won) {
@@ -68,7 +87,7 @@ const battleDone = ({ won, errors }) => {
   if (kind === 'boss') {
     const before = r.lives
     heal(r)
-    const text = [t('zoneDone', { zone: t('zones')[r.zone] }), r.lives > before ? t('lifeUp') : '', perfect].filter(Boolean).join(' ')
+    const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: PROGRESS.zoneXp[r.zone] }), perfect].filter(Boolean).join(' ')
     return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, () => (r.zone + 1 < A.zones ? relicOffer(afterZone) : afterZone()))
   }
   note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
@@ -78,13 +97,19 @@ const timedDone = ({ words, letters }) => {
   note({ art: 'tiempo', look: 'mix', title: t('timeUp'), text: t('timedD', { n: words }), coins }, toMap)
 }
 
+const wallDone = ({ broken }) => {
+  const { count, coin, perfect } = A.wall, all = broken === count
+  const coins = earn(run.value, broken * coin + (all ? perfect : 0))
+  note({ art: 'cofre', look: 'mix', title: t(broken * 2 >= count ? 'wallEnd' : 'n_blocks'), text: [t('wallD', { n: broken, total: count }), all ? t('perfect') : ''].filter(Boolean).join(' '), coins }, toMap)
+}
+
 const usesText = n => (n === 1 ? t('use1') : t('uses', { n }))
-const shopLine = r => `${t('shopD')} ${r.helpers.length ? t('shopHave', { n: r.helpers.length, max: A.slots, list: r.helpers.map(h => `${t(`h_${h.id}`)} ×${h.uses}`).join(', ') }) : t('shopNone')}`
+const shopLine = r => `${t('shopD')} ${r.helpers.length ? t('shopHave', { n: r.helpers.length, max: slotsOf(r), list: r.helpers.map(h => `${t(`h_${h.id}`)} ×${h.uses}`).join(', ') }) : t('shopNone')}`
 const helperOption = id => ({ icon: id, title: t(`h_${id}`), desc: t(`h_${id}_d`) })
 /* precio y motivo por el que no se puede comprar */
 const offer = (price, full = false) => {
   const lack = price - run.value.coins
-  return { price, disabled: full || lack > 0, why: full ? t('whySlots', { n: A.slots }) : t(lack === 1 ? 'whyCoin' : 'whyCoins', { n: lack }) }
+  return { price, disabled: full || lack > 0, why: full ? t('whySlots', { n: slotsOf(run.value) }) : t(lack === 1 ? 'whyCoin' : 'whyCoins', { n: lack }) }
 }
 const makeEvent = () => {
   const r = run.value, rng = rngFor(r, 'event')
@@ -136,7 +161,11 @@ const over = ref('')
 let late = null // combate que terminó justo al pausar
 const whenBack = fn => (...args) => { if (over.value) late = () => fn(...args); else fn(...args) }
 const onBattle = whenBack(battleDone)
-const pause = () => { if (stage.kind !== 'end') over.value = 'pause' }
+const pause = () => {
+  if (stage.kind === 'hero') return emit('exit')
+  if (stage.kind === 'route') return route.value.back()
+  if (stage.kind !== 'end') over.value = 'pause'
+}
 const resume = () => {
   over.value = ''
   late?.()
@@ -148,23 +177,25 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   Object.assign(run.value, { lang, level })
   if (stage.kind === 'map') saveRun(run.value)
 })
-const again = () => { run.value = create(); toMap() }
 </script>
 
 <template>
-  <RunEnd v-if="stage.kind === 'end'" :data="stage.data" @again="again" @home="emit('exit')" />
+  <RunEnd v-if="stage.kind === 'end'" :data="stage.data" @again="show('hero')" @home="emit('exit')" />
+  <Heroes v-else-if="stage.kind === 'hero'" @pick="show('route', { hero: $event })" @exit="emit('exit')" />
+  <Biomes v-else-if="stage.kind === 'route'" ref="route" @pick="begin" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :inert="!!over">
-      <TopBar :title="t('zones')[run.zone]" :sub="t('zone', { n: run.zone + 1 })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
+      <TopBar :title="t('zones')[biomeOf(run)]" :sub="t('zone', { n: run.zone + 1 })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
         <span v-if="badge" class="badge" :class="{ boss: badge.boss }">{{ badge.text }}
           <span v-if="badge.total" class="pips" role="img" :aria-label="t('wordOf', { n: badge.at + 1, total: badge.total })"><i v-for="n in badge.total" :key="n" :class="{ done: n <= badge.at, now: n === badge.at + 1 }" /></span>
         </span>
       </TopBar>
-      <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @badge="badge = $event" @done="onBattle" />
+      <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :blocks="stage.data.blocks" :powers="stage.data.powers" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @badge="badge = $event" @done="onBattle" />
       <RunMap v-else-if="stage.kind === 'map'" :run="run" @enter="open" />
       <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
+      <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="wallDone" />
       <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />
-      <Place v-else-if="board" :key="stage.n" :board="board" :zone="run.zone + 1" :art="art" @pick="choose" />
+      <Place v-else-if="board" :key="stage.n" :board="board" :zone="biomeOf(run) + 1" :art="art" @pick="choose" />
     </section>
     <div v-if="over" class="over">
       <Settings v-if="over === 'settings'" in-run @exit="over = 'pause'" />

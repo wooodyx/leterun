@@ -1,4 +1,4 @@
-/* Frases originales. Batalla sencilla y ardua usan `epic`; los minijefes, palabras largas; los bosses, `boss` (una lista por zona). */
+/* Frases originales. Batalla sencilla y ardua usan `epic`; los minijefes, palabras largas; los bosses, `boss` (una lista por bioma, en el orden de `zones`). */
 export const PHRASES = {
   es: {
     epic: [
@@ -30,6 +30,22 @@ export const PHRASES = {
       [
         'El acróbata lunático giró rápido, saltó del trapecio eléctrico y cayó con un estrépito cómico, mientras el público, atónito, pidió otra función.',
         'Al término del espectáculo, el mimo rompió su clásico silencio: recitó un trágico monólogo, lloró lágrimas de plástico y desapareció tras el telón.',
+      ],
+      [
+        'El mamut glacial despertó después de un siglo, sacudió su pelaje gélido, rompió la cúpula de cristal y exhaló un vapor fantasmagórico.',
+        'Más allá del último témpano, un búho ártico soñó con el trópico, guardó cálidas plumas y emigró sin despedirse jamás.',
+      ],
+      [
+        'El kraken decrépito abrazó el galeón, hundió el mástil y coleccionó brújulas, pólvora húmeda y un órgano que todavía sonó.',
+        'Según la sirena, el capitán perdió su ancla mágica, buceó hasta el límite del océano y encontró un jardín de coral fosfórico.',
+      ],
+      [
+        'El sapo hipnótico bostezó, infló su garganta volcánica y convirtió el pantano en una sinfonía lúgubre, húmeda y romántica.',
+        'Allí, bajo el hongo más espléndido, la bruja mezcló raíz, azúcar, plátano y un líquido tóxico que burbujeó sin cesar.',
+      ],
+      [
+        'El autómata metálico contó cada segundo, ajustó su péndulo, lubricó un engranaje crítico y anunció la medianoche con estrépito.',
+        'Aquel mecánico excéntrico diseñó un corazón eléctrico, olvidó apagar la máquina y despertó, sin querer, a toda la fábrica.',
       ],
     ],
   },
@@ -63,6 +79,22 @@ export const PHRASES = {
       [
         "The ringmaster's bizarre choreography mesmerized everybody: acrobats somersaulted, jugglers hiccupped, and the tightrope whispered rhythmically.",
         'After the show, the mime broke his well-rehearsed silence, recited a melancholy soliloquy, and disappeared behind the threadbare curtain.',
+      ],
+      [
+        "The mammoth's hibernation ended abruptly: it trampled the frostbitten ridge, bellowed thunderously, and swallowed a whole blizzard.",
+        'Beyond the northernmost iceberg, a homesick owl knitted seventeen scarves, sharpened its icicles, and hitchhiked towards the equator.',
+      ],
+      [
+        "The kraken's embrace crushed the galleon, scattered waterlogged treasure, and played an eerie symphony on the captain's rusty organ.",
+        'Beneath the shipwreck, luminous jellyfish choreographed a hypnotic waltz while the barnacled anchor whispered forgotten coordinates.',
+      ],
+      [
+        "The toad's hypnotic yawn echoed through the marsh, bewitched every firefly, and transformed the swamp into a croaking philharmonic.",
+        'Underneath the mouldiest mushroom, the witch brewed rhubarb, quicksilver, and thistle until the cauldron hiccupped phosphorescent bubbles.',
+      ],
+      [
+        "The automaton's mainspring unwound dangerously: gears screeched, chimneys wheezed, and thirteen clocks announced midnight simultaneously.",
+        'An eccentric watchmaker soldered a mechanical heart, misplaced the switch, and unwittingly awakened the whole industrious metropolis.',
       ],
     ],
   },

@@ -25,5 +25,9 @@ watch(() => [settings.lang, settings.text, settings.motion], ([lang, text, motio
   Object.assign(document.documentElement, { lang, className: `text-${text} motion-${motion}` })
 }, { immediate: true })
 
+/* experiencia ganada en Aventura: se conserva entre partidas */
+export const progress = reactive({ xp: Math.max(0, Math.floor(Number(read('xp'))) || 0) })
+watch(() => progress.xp, v => write('xp', v), { flush: 'sync' })
+
 export const saveRun = run => write('run', run && JSON.stringify(run))
 export const loadRun = () => { try { return JSON.parse(read('run')) } catch { return null } }

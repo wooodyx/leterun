@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { WORDS, bucketOf, drawMany } from '../src/domain/words.js'
+import { ADVENTURE } from '../src/domain/balance.js'
+import { COLORS, contrast, drawBlock } from '../src/domain/blocks.js'
 import { PHRASES } from '../src/domain/phrases.js'
 import { makeMap } from '../src/domain/map.js'
 import { createRng } from '../src/engine/rng.js'
@@ -25,8 +27,26 @@ describe('textos', () => {
       for (const p of [...epic, ...boss.flat()]) expect(p).toMatch(/^[a-záéíóúüñA-ZÁÉÍÓÚÑ ,.;:'-]+$/)
     }
   })
+  it('hay dos textos de boss por bioma', () => {
+    for (const { boss } of Object.values(PHRASES)) expect(boss.map(b => b.length)).toEqual(Array(ADVENTURE.biomes).fill(2))
+  })
   it('cada boss en español lleva al menos 8 tildes', () => {
     for (const p of PHRASES.es.boss.flat()) expect(p.match(/[áéíóú]/g).length).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('bloques de color', () => {
+  it.each(['es', 'en'])('%s: se leen, engañan y no repiten inicial', (lang) => {
+    const rng = createRng('c'), hexOf = Object.fromEntries(Object.values(COLORS).map(c => [c[lang], c.hex]))
+    for (let i = 0; i < 500; i++) {
+      const list = []
+      for (let n = 0; n < ADVENTURE.wall.max; n++) list.push(drawBlock(lang, list.map(b => b.text), rng))
+      expect(new Set(list.map(b => initial(b.text))).size).toBe(list.length)
+      for (const b of list) {
+        expect(contrast(b.bg, b.ink)).toBeGreaterThanOrEqual(4.5)
+        expect(new Set([hexOf[b.text], b.bg, b.ink]).size).toBe(3)
+      }
+    }
   })
 })
 

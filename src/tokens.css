@@ -46,6 +46,11 @@
   --z3-glow: #8a62bf;
   --z3-near: #232548;
   --z3-light: #ffd65a;
+  /* Cielos de los demás biomas */
+  --z4-sky: #1a3550;
+  --z5-sky: #0e3b4d;
+  --z6-sky: #17332f;
+  --z7-sky: #2a2433;
 
   /* Letra */
   --ui: system-ui, "Segoe UI", sans-serif;

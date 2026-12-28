@@ -36,6 +36,19 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 `domain/run.js` tiene el estado de la partida (objeto plano, se guarda en localStorage) y `domain/map.js` genera el mapa por semilla.
 `screens/Adventure.vue` es una máquina de etapas (`stage.kind`). Solo se guarda al estar en el mapa: cerrar a mitad de un nodo lo repite.
 
+- Una partida cruza 3 zonas; cada una toma un bioma de 7 (`run.biomes`): se eligen en orden en `Biomes.vue` y lo que falte sale por semilla
+  entre los abiertos. `run.zone` marca la dificultad y `biomeOf(run)` elige
+  nombre, paisaje, enemigo y boss: `zonas/zona-N.svg`, `boss-N`, `boss-N-circulo` y `enemigo-zona-N` con N = bioma + 1.
+- Héroes (`HEROES` en `balance.js`, aspecto en `HERO_LOOK` de `icons.js`): vidas, huecos y un poder que se recarga en cada combate y ocupa el primer
+  bolsillo del cinturón. En las escenas, `asHero` reemplaza al jugador amarillo, así que un dibujo nuevo debe usar sus mismos dos círculos.
+- Bloques de color (`domain/blocks.js`): fondo, tinta y palabra son tres colores distintos; se escribe la palabra. Salen en batallas sencillas y arduas
+  (`addBlocks`) y en su propio nodo (`Wall.vue`, que no quita vidas).
+- Poderes del boss (`ADVENTURE.boss`, lógica en `Battle.vue`): tinta, embestida y muro, solo en Aventura. Avisan antes de lanzarse y los anula un escudo,
+  la guardia o el hielo. La palabra del muro no suma recorrido ni es estricta.
+- Niveles (`domain/progress.js`, números en `PROGRESS`): cada zona superada da experiencia, que se guarda aparte de la partida (`progress` en
+  `settings.js`); cada nivel abre el siguiente bioma. Se suma en `afterZone`, junto con el guardado, para que recargar no la repita.
+- Campo nuevo en `run` → darle valor en `upgrade()`, para no romper las partidas guardadas.
+
 ### Carrera
 
 - Estrella sobre WebRTC (PeerJS, servidor de señalización público). Id del anfitrión: `leterun1-` + código. Enlace: `?sala=CÓDIGO`.

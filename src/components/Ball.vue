@@ -1,13 +1,15 @@
 <script setup>
 /* Círculo de un corredor. El origen del dibujo es el punto donde toca la vía.
-   char: enemigo de personajes/ · letter: inicial de un rival · face: ok · feliz · mal (jugador propio) */
+   hero: color y adorno de un héroe · char: enemigo de personajes/ · letter: inicial de un rival · face: ok · feliz · mal (jugador propio) */
 import { computed } from 'vue'
-import { CHARS } from '../icons.js'
+import { CHARS, HERO_LOOK } from '../icons.js'
 
 const props = defineProps({
+  hero: { type: String, default: '' },
   color: { type: Number, default: 0 }, face: { type: String, default: 'ok' }, letter: { type: String, default: '' }, char: { type: String, default: '' },
   shield: Boolean, turbo: Boolean, frozen: Boolean, left: Boolean, size: { type: Number, default: 1 },
 })
+const tint = computed(() => HERO_LOOK[props.hero]?.color ?? props.color)
 const FACES = {
   ok: '<path d="M2 -6v9M12 -6v9" stroke-width="4"/>',
   feliz: '<path d="M-1 0c1-6 6-6 7 0M10 0c1-6 6-6 7 0" stroke-width="3"/><path d="M4 6c2 5 7 5 9 0z" fill="#10292F" stroke="none"/>',
@@ -22,7 +24,7 @@ const place = computed(() => {
 </script>
 
 <template>
-  <svg class="orb" :class="{ happy: face === 'feliz' }" aria-hidden="true" width="2" height="2" :style="{ '--size': size, '--fill': `var(--c${color})`, '--edge': color ? `var(--c${color}-edge)` : 'var(--accent-edge)' }">
+  <svg class="orb" :class="{ happy: face === 'feliz' }" aria-hidden="true" width="2" height="2" :style="{ '--size': size, '--fill': `var(--c${tint})`, '--edge': tint ? `var(--c${tint}-edge)` : 'var(--accent-edge)' }">
     <g :transform="`translate(0 ${place.y})`">
       <g v-if="left" class="gone"><circle r="20" /><text v-if="letter" y="8" text-anchor="middle">{{ letter }}</text></g>
       <template v-else>
@@ -31,6 +33,8 @@ const place = computed(() => {
         <g v-if="char" :transform="`scale(${place.k})`" v-html="CHARS[char]" />
         <template v-else>
           <circle cy="2" r="22" class="edge" /><circle r="22" class="fill" />
+          <!-- eslint-disable-next-line vue/no-v-html -- trazos de icons.js -->
+          <g v-if="hero" v-html="HERO_LOOK[hero].extra" />
           <text v-if="letter" y="8" text-anchor="middle">{{ letter }}</text>
           <!-- eslint-disable-next-line vue/no-v-html -- trazos de este mismo archivo -->
           <g v-else class="face" v-html="FACES[face]" />

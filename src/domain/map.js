@@ -7,6 +7,7 @@ export const NODES = {
   hard: { icon: '🔥', wordLen: 'l' },
   timed: { icon: '⏱', wordLen: 'm' },
   mini: { icon: '👹', wordLen: 'b' },
+  blocks: { icon: '🧱', wordLen: 'm' },
   event: { icon: '❓', wordLen: 'm' },
   shop: { icon: '🛒', wordLen: 's' },
   night: { icon: '🌙', wordLen: 's' },
@@ -14,10 +15,10 @@ export const NODES = {
 }
 /* fixed: siempre sale · pool: se completa al azar sin repetir */
 const ROWS = [
-  { fixed: ['battle'], pool: ['timed', 'hard', 'event'] },
-  { fixed: [], pool: ['battle', 'hard', 'timed', 'event', 'shop'] },
-  { fixed: ['battle'], pool: ['hard', 'timed', 'event', 'night'] },
-  { fixed: ['mini'], pool: ['shop', 'event', 'timed', 'hard'] },
+  { fixed: ['battle'], pool: ['timed', 'hard', 'event', 'blocks'] },
+  { fixed: [], pool: ['battle', 'hard', 'timed', 'event', 'shop', 'blocks'] },
+  { fixed: ['battle'], pool: ['hard', 'timed', 'event', 'night', 'blocks'] },
+  { fixed: ['mini'], pool: ['shop', 'event', 'timed', 'hard', 'blocks'] },
   { fixed: ['night', 'shop'], pool: ['event', 'hard'] },
 ]
 

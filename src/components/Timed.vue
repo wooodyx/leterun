@@ -2,7 +2,7 @@
 import { computed, reactive } from 'vue'
 import { ADVENTURE, RELICS } from '../domain/balance.js'
 import { draw } from '../domain/words.js'
-import { has } from '../domain/run.js'
+import { biomeOf, has } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
@@ -50,7 +50,7 @@ const R = 86, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
   <div class="timed">
     <KeyCatcher tab @char="onChar" @release="typer.release" />
     <section class="top">
-      <ZoneScene :zone="run.zone + 1" dim />
+      <ZoneScene :zone="biomeOf(run) + 1" dim />
       <div class="score"><b>{{ st.words }}</b>{{ t('wordsUnit') }}</div>
       <div class="clock" role="timer" :aria-label="`${seconds} s`">
         <svg aria-hidden="true" viewBox="-95 -95 190 190"><circle :r="R" class="face" /><circle :r="R" class="left" :stroke-dasharray="ring" transform="rotate(-90)" /></svg><span>{{ seconds }}</span>
