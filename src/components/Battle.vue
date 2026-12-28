@@ -276,5 +276,7 @@ const status = computed(() => {
   .desk { max-height: none; padding: 34px 16px 24px; }
   .text { font-size: var(--text-l); }
   .wall { --key-max: 52px; }
+  html[data-keys] .stage { height: clamp(94px, var(--seen) - 290px, 134px); }
+  html[data-keys] .desk { justify-content: flex-start; padding-top: clamp(4px, var(--seen) - 330px, 18px); }
 }
 </style>

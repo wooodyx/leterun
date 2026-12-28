@@ -21,8 +21,11 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 
 - `src/domain/` son reglas y contenido sin interfaz, y es lo que cubren las pruebas. **Todos los números de balance están en `balance.js`.**
 - `src/engine/typing.js` es el motor de escritura que usan todas las pantallas, incluidos los menús (`ChoiceBoard`: se elige escribiendo).
-- `src/components/KeyCatcher.vue` es la única entrada de teclado. Las letras se leen de un input oculto, no de `keydown`,
-  para que funcionen las tildes (tecla muerta en Windows, composición en macOS); espacio, retroceso y Tab sí salen de `keydown`.
+- `src/engine/keyboard.js` es la única entrada de teclado; las pantallas la usan montando `KeyCatcher`. Las letras se leen de un input oculto, no de
+  `keydown`, para que funcionen las tildes (tecla muerta en Windows, composición en macOS); espacio, retroceso y Tab sí salen de `keydown`.
+
+- Ese input es uno solo y nunca se destruye: los móviles solo abren el teclado durante un toque, y lo cierran si el campo enfocado desaparece.
+  Cualquier toque lo recupera y, si aun así no está a la vista, sale `KeyboardButton`. Con él abierto, `<html>` lleva `data-keys` y `--seen` (alto libre).
 
 ### Reglas de escritura (decididas con el usuario)
 
@@ -46,7 +49,7 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 - Poderes del boss (`ADVENTURE.boss`, lógica en `Battle.vue`): tinta, embestida y muro, solo en Aventura. Avisan antes de lanzarse y los anula un escudo,
   la guardia o el hielo. La palabra del muro no suma recorrido ni es estricta.
 - Niveles (`domain/progress.js`, números en `PROGRESS`): cada zona superada da experiencia, que se guarda aparte de la partida (`progress` en
-  `settings.js`); cada nivel abre el siguiente bioma. Se suma en `afterZone`, junto con el guardado, para que recargar no la repita.
+  `settings.js`); cada nivel abre el siguiente bioma. Se suma en `zoneWon`, junto con el guardado, para que recargar no la repita.
 - Campo nuevo en `run` → darle valor en `upgrade()`, para no romper las partidas guardadas.
 
 ### Carrera

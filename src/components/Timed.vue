@@ -80,5 +80,5 @@ const R = 86, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
 main { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 20px 32px 28px; }
 .more { justify-self: center; width: min(100%, 460px); margin: 0; padding: 24px 12px; border: 2px dashed var(--line); border-radius: 14px; color: var(--dim); font-size: calc(16px * var(--scale)); text-align: center; }
 .tip { margin: 0; color: var(--dim); font-size: calc(16px * var(--scale)); text-align: center; }
-@media (max-width: 600px) { .top { gap: 10px; height: 210px; } .score { min-width: 90px; } .score b { font-size: 32px; } .clock { width: 140px; } .clock span { font-size: 54px; } main { padding: 24px 16px; } .more { padding: 14px; } }
+@media (max-width: 600px) { .top { gap: 10px; height: 210px; } .score { min-width: 90px; } .score b { font-size: 32px; } .clock { width: 140px; } .clock span { font-size: 54px; } main { padding: 24px 16px; } html[data-keys] .top { height: 100px; } html[data-keys] .clock { width: 84px; } html[data-keys] .clock span { font-size: 32px; } html[data-keys] main { padding-top: 12px; } .more { padding: 14px; } }
 </style>

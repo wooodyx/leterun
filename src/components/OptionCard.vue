@@ -35,7 +35,7 @@ const shut = computed(() => !!props.option.biome && props.option.disabled && !pr
     </span>
     <span v-if="look !== 'bare'" class="desc" :class="{ warn: option.warn }">{{ option.desc }}</span>
     <span v-if="option.disabled && option.why" class="why">{{ option.why }}</span>
-    <WordChip v-if="!option.picked && !shut" :text="option.word" :active="active" :pos="pos" :strict="option.strict" :locked="option.disabled" />
+    <WordChip v-if="option.word && !option.picked && !shut" :text="option.word" :active="active" :pos="pos" :strict="option.strict" :locked="option.disabled" />
   </component>
 </template>
 

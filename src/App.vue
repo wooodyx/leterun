@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { leave } from './net/room.js'
 import { loadRun } from './settings.js'
+import KeyboardButton from './components/KeyboardButton.vue'
 import Adventure from './screens/Adventure.vue'
 import Home from './screens/Home.vue'
 import HowTo from './screens/HowTo.vue'
@@ -30,4 +31,5 @@ window.addEventListener('pagehide', leave)
   <HowTo v-else-if="screen === 'help'" :saved="saved" @exit="home" @go="go" />
   <Settings v-else-if="screen === 'settings'" @exit="home" />
   <Home v-else :saved="saved" @go="go" />
+  <KeyboardButton />
 </template>

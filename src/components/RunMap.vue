@@ -6,9 +6,11 @@ import { biomeOf, reachable } from '../domain/run.js'
 import { asHero, CHARS, ICONS, ICON_OF } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
+import OptionCard from './OptionCard.vue'
 import ZoneScene from './ZoneScene.vue'
 
-const props = defineProps({ run: { type: Object, required: true } })
+/* still: solo para mirar, sin elegir (debajo de la ventana de reliquias) */
+const props = defineProps({ run: { type: Object, required: true }, still: Boolean })
 const emit = defineEmits(['enter'])
 const hover = ref(null)
 
@@ -58,6 +60,7 @@ const lines = computed(() => {
   return list.map(l => ({ d: curve(at(...l.a), at(...l.b)), on: l.on, open: l.open, hover: l.open && hover.value === l.b[1] })).sort((a, b) => (a.on + a.open) - (b.on + b.open))
 })
 const intro = computed(() => {
+  if (props.still) return t('mapNext')
   const { row } = props.run, n = next.value.length
   if (row < 0) return t('mapStart')
   if (row === last.value - 1) return t('mapBoss')
@@ -96,9 +99,10 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
         <g :transform="`translate(${here.x} ${here.y - 46 * size.k}) scale(${0.9 * size.k})`" v-html="asHero(CHARS['jugador-ok'], run.hero)" />
       </svg>
     </section>
-    <main class="ways">
+    <main class="ways" :class="{ still }">
       <p class="intro">{{ intro }}</p>
-      <ChoiceBoard :key="`${run.zone}-${run.row}`" :options="options" @pick="go" @hover="hover = $event" />
+      <div v-if="still" class="soon"><OptionCard v-for="o in options" :key="o.id" :option="o" still /></div>
+      <ChoiceBoard v-else :key="`${run.zone}-${run.row}`" :options="options" @pick="go" @hover="hover = $event" />
     </main>
   </div>
 </template>
@@ -109,6 +113,8 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
 /* deja sitio a las opciones en pantallas bajas */
 .map { position: relative; display: block; width: 100%; height: auto; max-height: max(230px, 100vh - 400px); }
 .ways { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 32px 24px; }
+.still { padding-bottom: 100px; }
+.soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
 .intro { margin: 0; color: var(--dim); }
 .road { fill: none; stroke: var(--dim); stroke-opacity: .45; stroke-width: 4; stroke-linecap: round; }
 .road.on { stroke: var(--accent); stroke-opacity: 1; stroke-width: 6; }
@@ -127,5 +133,5 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
 .tag { fill: var(--bg); }
 .a { fill: var(--key-ink); font: 700 28px var(--mono); text-anchor: middle; }
 .tag-text { fill: var(--ink); font: 650 calc(16px * var(--scale)) var(--ui); text-anchor: middle; }
-@media (max-width: 600px) { .land { padding: 0 8px; } .ways { padding: 18px 16px 24px; } .tag-text { font-size: calc(22px * var(--scale)); } .road { stroke-width: 3; } .road.on, .road.hover { stroke-width: 4; } .road.open { stroke-width: 4; stroke-dasharray: 3 8; } }
+@media (max-width: 600px) { .land { padding: 0 8px; } .ways { padding: 18px 16px 24px; } .ways.still { padding-bottom: 100px; } .soon { gap: 10px; } .tag-text { font-size: calc(22px * var(--scale)); } .road { stroke-width: 3; } .road.on, .road.hover { stroke-width: 4; } .road.open { stroke-width: 4; stroke-dasharray: 3 8; } }
 </style>

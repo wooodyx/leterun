@@ -13,6 +13,7 @@ import Heroes from '../components/Heroes.vue'
 import Notice from '../components/Notice.vue'
 import Pause from '../components/Pause.vue'
 import Place from '../components/Place.vue'
+import RelicModal from '../components/RelicModal.vue'
 import RunEnd from '../components/RunEnd.vue'
 import RunMap from '../components/RunMap.vue'
 import Timed from '../components/Timed.vue'
@@ -64,14 +65,20 @@ const open = (node) => {
 }
 
 /* la experiencia se suma a la vez que se guarda el avance: recargar no la repite */
-const afterZone = () => {
+const zoneWon = (zone, more) => {
   const before = levelOf(progress.xp)
-  progress.xp += PROGRESS.zoneXp[run.value.zone]
-  const more = nextZone(run.value), level = levelOf(progress.xp), next = more ? toMap : () => end(true)
+  progress.xp += PROGRESS.zoneXp[zone]
+  const level = levelOf(progress.xp), next = more ? toMap : () => end(true)
   saveRun(more ? run.value : null)
   if (level === before) return next()
   const biome = openBiomes(progress.xp) - 1
   note({ biome, look: 'win', title: t('newBiome'), text: t('newBiomeD', { n: level, name: t('zones')[biome] }) }, next)
+}
+/* se avanza antes de ofrecer la reliquia, para que detrás se vea el mapa que viene; todavía sin guardar */
+const afterBoss = () => {
+  const { zone } = run.value
+  if (nextZone(run.value)) relicOffer(() => zoneWon(zone, true))
+  else zoneWon(zone, false)
 }
 const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
@@ -88,7 +95,7 @@ const battleDone = ({ won, errors }) => {
     const before = r.lives
     heal(r)
     const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: PROGRESS.zoneXp[r.zone] }), perfect].filter(Boolean).join(' ')
-    return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, () => (r.zone + 1 < A.zones ? relicOffer(afterZone) : afterZone()))
+    return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, afterBoss)
   }
   note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
 }
@@ -153,7 +160,7 @@ const board = computed(() => {
 })
 const choose = id => board.value.options.find(o => o.id === id)?.run()
 const relics = computed(() => run.value.relics.map(id => ({ id, name: t(`r_${id}`), desc: t(`r_${id}_d`) })))
-const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista', relic: '' }
+const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista' }
 const art = computed(() => ART[stage.kind === 'event' ? stage.data.kind : stage.kind])
 
 /* ---------- pausa: '' · pause · settings. El nodo sigue montado debajo, con el tiempo detenido ---------- */
@@ -192,6 +199,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
       </TopBar>
       <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :blocks="stage.data.blocks" :powers="stage.data.powers" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @badge="badge = $event" @done="onBattle" />
       <RunMap v-else-if="stage.kind === 'map'" :run="run" @enter="open" />
+      <template v-else-if="stage.kind === 'relic'"><RunMap :run="run" still /><RelicModal :key="stage.n" :board="board" @pick="choose" @pause="pause" /></template>
       <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
       <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="wallDone" />
       <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />

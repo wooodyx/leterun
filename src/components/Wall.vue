@@ -92,5 +92,5 @@ p { flex: 1; margin: 0; font-size: calc(18px * var(--scale)); text-align: center
 .tally .lost { background: none; box-shadow: inset 0 0 0 2px var(--c1); }
 .gold { min-width: 150px; color: var(--accent); font: 700 32px/1.1 var(--mono); text-align: right; }
 .gold small { color: var(--ink); font: 400 var(--text-s) var(--ui); }
-@media (max-width: 600px) { .fall { inset: 10px 4px; font-size: 18px; } footer { padding: 14px 16px 18px; } p { order: 3; flex: 1 0 100%; font-size: var(--text-m); } .tally { grid-template-columns: repeat(6, 18px); } .tally i { height: 14px; } .gold { min-width: 0; font-size: 26px; } }
+@media (max-width: 600px) { .fall { inset: 10px 4px; font-size: 18px; } footer { padding: 14px 16px 18px; } p { order: 3; flex: 1 0 100%; font-size: var(--text-m); } .tally { grid-template-columns: repeat(6, 18px); } .tally i { height: 14px; } .gold { min-width: 0; font-size: 26px; } html[data-keys] .air { flex: none; min-height: 140px; height: calc(var(--seen) - 190px); } }
 </style>
