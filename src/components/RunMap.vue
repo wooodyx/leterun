@@ -62,7 +62,7 @@ const lines = computed(() => {
 const intro = computed(() => {
   if (props.still) return t('mapNext')
   const { row } = props.run, n = next.value.length
-  if (row < 0) return t('mapStart')
+  if (row < 0 && n > 1) return t('mapStart')
   if (row === last.value - 1) return t('mapBoss')
   if (row === last.value - 2) return t('mapLast')
   return n === 1 ? t('mapOne') : t('mapMany', { n })

@@ -1,5 +1,5 @@
 <script setup>
-/* Fin de la partida. data: { won, zone, biome, words, errors } */
+/* Fin de la partida. data: { won, zone, biome, zones, words, errors } */
 import { computed } from 'vue'
 import { levelInfo } from '../domain/progress.js'
 import { progress, settings } from '../settings.js'
@@ -13,7 +13,7 @@ const emit = defineEmits(['again', 'home'])
 const place = computed(() => t('zones')[props.data.biome])
 const info = levelInfo(progress.xp)
 const stats = computed(() => [
-  props.data.won ? { n: props.data.words, name: t('wordsTyped') } : { n: t('zoneN', { n: props.data.zone + 1 }), name: place.value },
+  props.data.won ? { n: props.data.words, name: t('wordsTyped') } : { n: props.data.zones > 1 ? t('zoneN', { n: props.data.zone + 1 }) : t('oneRound'), name: place.value },
   props.data.won ? { n: props.data.errors, name: t('mistakes') } : { n: props.data.words, name: t('wordsTyped') },
   { n: t('level', { n: info.level }), name: info.need ? t('xpOf', info) : t('xpMax') },
 ])
@@ -29,7 +29,7 @@ const options = computed(() => [
     <div class="view"><ZoneScene :zone="data.biome + 1" :art="data.won ? 'fin-victoria' : 'fin-derrota'" :dim="!data.won" :focus="data.won ? 740 : 640" /></div>
     <main>
       <KeyTitle :text="t(data.won ? 'win' : 'over')" :look="data.won ? 'mix' : 'lost'" :max="88" />
-      <p>{{ t(data.won ? 'winD' : 'overD', { zone: place }) }}</p>
+      <p>{{ t(!data.won ? 'overD' : data.zones > 1 ? 'winD' : 'winOne', { zone: place, n: data.zones }) }}</p>
       <dl><div v-for="s in stats" :key="s.name"><dd>{{ s.n }}</dd><dt>{{ s.name }}</dt></div></dl>
       <ChoiceBoard :options="options" :hint="false" @pick="emit($event)" />
     </main>

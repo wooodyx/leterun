@@ -2,12 +2,15 @@
 export const DOUBLE_MS = 300
 
 export const ADVENTURE = {
-  zones: 3, // zonas de una partida; cada una toma un bioma distinto
+  /* por bioma: zonas de la partida que termina en él, y forma de su mapa (SHAPES en map.js) */
+  rounds: [1, 1, 1, 2, 2, 3, 3],
+  shapes: ['short', 'long', 'mix', 'long', 'mix', 'long', 'mix'],
   biomes: 7,
   levels: { easy: 0.65, normal: 1, hard: 1.4 },
   /* velocidad del enemigo en palabras por minuto (5 letras = 1 palabra) */
   wpm: { battle: 20, hard: 28, mini: 22, boss: 24 },
   zoneSpeed: [1, 1.2, 1.4],
+  soloSpeed: [1, 1.1, 1.2], // por bioma, en las partidas de una sola ronda
   rowSpeed: 0.03,
   errorPush: 1, // letras que gana el enemigo por cada error
   coins: { battle: 20, hard: 35, mini: 40, boss: 60, perfect: 10, chest: 30, gift: 25 },
@@ -22,8 +25,8 @@ export const ADVENTURE = {
   wall: { count: 12, max: 3, fallMs: 8500, gapMs: 2600, coin: 4, perfect: 15 },
 }
 
-/* experiencia por superar cada zona, y la total que pide cada nivel. Cada nivel después del primero abre un bioma */
-export const PROGRESS = { zoneXp: [100, 150, 200], levels: [0, 100, 300, 600, 1000], startBiomes: 3 }
+/* experiencia por superar cada zona de una ruta (soloXp: por bioma, en partidas de una ronda), y la total que pide cada nivel. Cada nivel después del primero abre un bioma */
+export const PROGRESS = { zoneXp: [100, 150, 200], soloXp: [40, 60, 80], levels: [0, 100, 300, 600, 1000], startBiomes: 3 }
 
 /* lives y slots (ayudas distintas) son los de inicio · power: se recarga en cada combate, `uses` veces */
 export const HEROES = {

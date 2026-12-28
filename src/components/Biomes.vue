@@ -1,7 +1,8 @@
 <script setup>
-/* Elegir la ruta de una partida nueva: un bioma por zona, en orden. Esc lo atiende Adventure con `back()` */
+/* Elegir el mapa de una partida nueva. Primero el bioma final; si pide varias zonas, luego las que se cruzan antes, en orden. Esc lo atiende Adventure con `back()` */
 import { computed, ref } from 'vue'
 import { ADVENTURE } from '../domain/balance.js'
+import { stepsOf } from '../domain/map.js'
 import { levelFor, levelInfo, openBiomes } from '../domain/progress.js'
 import { progress } from '../settings.js'
 import { t } from '../i18n.js'
@@ -9,22 +10,24 @@ import ChoiceBoard from './ChoiceBoard.vue'
 
 const emit = defineEmits(['pick', 'exit'])
 const info = levelInfo(progress.xp), open = openBiomes(progress.xp)
-const total = ADVENTURE.zones
-const route = ref([])
-/* deshace la última zona; sin ninguna, vuelve a los héroes */
+const route = ref([]) // el final va primero
+const total = computed(() => (route.value.length ? ADVENTURE.rounds[route.value[0]] : 0))
+const placeOf = i => (i ? i : total.value) // puesto en la ruta de la elección i
+/* deshace la última elección; sin ninguna, vuelve a los héroes */
 const back = () => (route.value.length ? route.value.pop() : emit('exit'))
 defineExpose({ back })
 const options = computed(() => [
   ...t('zones').map((title, i) => {
     const at = route.value.indexOf(i)
-    return { id: `b${i}`, biome: i + 1, title, desc: t('bossIs', { name: t('bosses')[i] }), len: 'm', disabled: at >= 0 || i >= open, picked: at + 1, why: i >= open ? t('opensAt', { n: levelFor(i) }) : '' }
+    return { id: `b${i}`, biome: i + 1, title, desc: `${t('bosses')[i]} · ${t(ADVENTURE.rounds[i] > 1 ? 'roundsOf' : 'roundOf', { r: ADVENTURE.rounds[i], n: stepsOf(i) })}`, len: 'm', disabled: at >= 0 || i >= open, picked: at < 0 ? 0 : placeOf(at), why: i >= open ? t('opensAt', { n: levelFor(i) }) : '' }
   }),
   { id: 'random', icon: 'random', title: t('randomBiome'), desc: t('randomBiomeD'), len: 's' },
 ])
 const choose = (id) => {
-  if (id === 'random') return emit('pick', route.value)
-  route.value.push(Number(id.slice(1)))
-  if (route.value.length === total) emit('pick', route.value)
+  if (id !== 'random') route.value.push(Number(id.slice(1)))
+  if (id !== 'random' && route.value.length < total.value) return
+  const [dest, ...via] = route.value
+  emit('pick', { dest, via })
 }
 </script>
 
@@ -37,7 +40,7 @@ const choose = (id) => {
       </div>
     </header>
     <main>
-      <div class="head"><h1>{{ t('chooseBiomes') }}</h1><p role="status">{{ t('chooseBiomesD', { n: Math.min(total, route.length + 1), total }) }}</p></div>
+      <div class="head"><h1>{{ t('chooseBiomes') }}</h1><p role="status">{{ total > 1 ? t('chooseVia', { name: t('zones')[route[0]], n: Math.min(route.length, total - 1), total }) : t('chooseBiomesD') }}</p></div>
       <ChoiceBoard :options="options" @pick="choose" />
     </main>
   </section>

@@ -1,8 +1,8 @@
 <script setup>
 import { computed, provide, reactive, ref, watch } from 'vue'
-import { ADVENTURE as A, HELPERS, PROGRESS } from '../domain/balance.js'
+import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
 import { levelOf, openBiomes } from '../domain/progress.js'
-import { addBlocks, addHelper, addRelic, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade } from '../domain/run.js'
+import { addBlocks, addHelper, addRelic, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
 import { useEscape } from '../engine/useEscape.js'
 import { progress, saveRun, settings } from '../settings.js'
@@ -24,7 +24,7 @@ import Settings from './Settings.vue'
 const props = defineProps({ saved: { type: Object, default: null } })
 const emit = defineEmits(['exit'])
 
-const create = (hero, biomes) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, biomes, open: openBiomes(progress.xp) })
+const create = (hero, route) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, ...route, open: openBiomes(progress.xp) })
 const run = ref(upgrade(props.saved) || create())
 provide('hero', computed(() => run.value.hero))
 /* stage.kind: hero · route (biomas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
@@ -35,13 +35,13 @@ const show = (kind, data = null) => { badge.value = null; Object.assign(stage, {
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
 /* la partida anterior se reemplaza aquí, no antes: volver sin elegir la conserva */
-const begin = (biomes) => { run.value = create(stage.data.hero, [...biomes]); toMap() }
+const begin = (picked) => { run.value = create(stage.data.hero, picked); toMap() }
 const route = ref(null)
 const note = (data, after) => show('note', { ...data, after })
 const end = (won) => {
   saveRun(null)
   const { zone, words, errors } = run.value
-  show('end', { won, zone, biome: biomeOf(run.value), words, errors })
+  show('end', { won, zone, biome: biomeOf(run.value), zones: run.value.biomes.length, words, errors })
 }
 const relicOffer = (after) => {
   const ids = offerRelics(run.value, 3, rngFor(run.value, 'relic'))
@@ -65,9 +65,9 @@ const open = (node) => {
 }
 
 /* la experiencia se suma a la vez que se guarda el avance: recargar no la repite */
-const zoneWon = (zone, more) => {
+const zoneWon = (xp, more) => {
   const before = levelOf(progress.xp)
-  progress.xp += PROGRESS.zoneXp[zone]
+  progress.xp += xp
   const level = levelOf(progress.xp), next = more ? toMap : () => end(true)
   saveRun(more ? run.value : null)
   if (level === before) return next()
@@ -76,9 +76,9 @@ const zoneWon = (zone, more) => {
 }
 /* se avanza antes de ofrecer la reliquia, para que detrás se vea el mapa que viene; todavía sin guardar */
 const afterBoss = () => {
-  const { zone } = run.value
-  if (nextZone(run.value)) relicOffer(() => zoneWon(zone, true))
-  else zoneWon(zone, false)
+  const xp = xpOf(run.value)
+  if (nextZone(run.value)) relicOffer(() => zoneWon(xp, true))
+  else zoneWon(xp, false)
 }
 const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
@@ -94,7 +94,7 @@ const battleDone = ({ won, errors }) => {
   if (kind === 'boss') {
     const before = r.lives
     heal(r)
-    const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: PROGRESS.zoneXp[r.zone] }), perfect].filter(Boolean).join(' ')
+    const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: xpOf(r) }), perfect].filter(Boolean).join(' ')
     return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, afterBoss)
   }
   note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
@@ -192,7 +192,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   <Biomes v-else-if="stage.kind === 'route'" ref="route" @pick="begin" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :inert="!!over">
-      <TopBar :title="t('zones')[biomeOf(run)]" :sub="t('zone', { n: run.zone + 1 })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
+      <TopBar :title="t('zones')[biomeOf(run)]" :sub="isSolo(run) ? t('oneRound') : t('zone', { n: run.zone + 1, total: run.biomes.length })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause">
         <span v-if="badge" class="badge" :class="{ boss: badge.boss }">{{ badge.text }}
           <span v-if="badge.total" class="pips" role="img" :aria-label="t('wordOf', { n: badge.at + 1, total: badge.total })"><i v-for="n in badge.total" :key="n" :class="{ done: n <= badge.at, now: n === badge.at + 1 }" /></span>
         </span>

@@ -39,9 +39,10 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 `domain/run.js` tiene el estado de la partida (objeto plano, se guarda en localStorage) y `domain/map.js` genera el mapa por semilla.
 `screens/Adventure.vue` es una máquina de etapas (`stage.kind`). Solo se guarda al estar en el mapa: cerrar a mitad de un nodo lo repite.
 
-- Una partida cruza 3 zonas; cada una toma un bioma de 7 (`run.biomes`): se eligen en orden en `Biomes.vue` y lo que falte sale por semilla
-  entre los abiertos. `run.zone` marca la dificultad y `biomeOf(run)` elige
-  nombre, paisaje, enemigo y boss: `zonas/zona-N.svg`, `boss-N`, `boss-N-circulo` y `enemigo-zona-N` con N = bioma + 1.
+- Una partida termina en el bioma elegido en `Biomes.vue`: los 3 primeros son de una sola ronda y los demás, rutas de 2 o 3 zonas (`ADVENTURE.rounds`)
+  que cruzan antes otros biomas. `run.biomes` es la ruta; `biomeOf(run)` elige nombre, paisaje, enemigo y boss: `zonas/zona-N.svg`, `boss-N`,
+  `boss-N-circulo` y `enemigo-zona-N` con N = bioma + 1. La forma del mapa va por bioma (`ADVENTURE.shapes`, `SHAPES` en `map.js`).
+- La dificultad y la experiencia dependen de la zona; en partidas de una ronda (`isSolo`), del bioma.
 - Héroes (`HEROES` en `balance.js`, aspecto en `HERO_LOOK` de `icons.js`): vidas, huecos y un poder que se recarga en cada combate y ocupa el primer
   bolsillo del cinturón. En las escenas, `asHero` reemplaza al jugador amarillo, así que un dibujo nuevo debe usar sus mismos dos círculos.
 - Bloques de color (`domain/blocks.js`): fondo, tinta y palabra son tres colores distintos; se escribe la palabra. Salen en batallas sencillas y arduas

@@ -1,4 +1,4 @@
-import { ADVENTURE as A, HELPERS, HEROES, RELICS } from './balance.js'
+import { ADVENTURE as A, HELPERS, HEROES, PROGRESS, RELICS } from './balance.js'
 import { drawBlock } from './blocks.js'
 import { PHRASES } from './phrases.js'
 import { makeMap } from './map.js'
@@ -6,18 +6,28 @@ import { drawMany } from './words.js'
 import { createRng, pick, shuffle } from '../engine/rng.js'
 
 /* Reglas de una partida de Aventura, sin interfaz. `run` es un objeto plano que se guarda en localStorage. */
-/* los elegidos, en orden; lo que falte sale al azar entre los `open` primeros, sin repetir */
-const fillBiomes = (seed, chosen, open) => {
-  const rest = Array.from({ length: open }, (_, i) => i).filter(i => !chosen.includes(i))
-  return [...chosen, ...shuffle(rest, createRng(`${seed}-biomes`))].slice(0, A.zones)
+/* ruta de la partida: termina en `dest` y antes pasa por `via`. Lo que falte sale al azar entre los `open` primeros, sin repetir */
+const makeRoute = ({ seed, dest, via, open }) => {
+  const mixed = shuffle(Array.from({ length: open }, (_, i) => i), createRng(`${seed}-biomes`))
+  const end = dest ?? mixed[0]
+  const rest = mixed.filter(i => i !== end && !via.includes(i))
+  return [...[...via, ...rest].slice(0, A.rounds[end] - 1), end]
 }
-export const newRun = ({ seed, lang, level, hero = 'lete', biomes = [], open = A.biomes }) => ({
-  seed, lang, level, hero, biomes: fillBiomes(seed, biomes, open), zone: 0, map: makeMap(seed, 0), row: -1, col: 0, path: [],
-  lives: HEROES[hero].lives, maxLives: HEROES[hero].lives, coins: 0, helpers: [], relics: [], words: 0, errors: 0,
-})
+export const newRun = ({ seed, lang, level, hero = 'lete', dest, via = [], open = A.biomes }) => {
+  const biomes = makeRoute({ seed, dest, via, open })
+  return {
+    seed, lang, level, hero, biomes, zone: 0, map: makeMap(seed, 0, biomes[0]), row: -1, col: 0, path: [],
+    lives: HEROES[hero].lives, maxLives: HEROES[hero].lives, coins: 0, helpers: [], relics: [], words: 0, errors: 0,
+  }
+}
 /* partidas guardadas antes de que hubiera héroes y biomas al azar */
 export const upgrade = run => run && { hero: 'lete', biomes: [0, 1, 2], ...run }
 export const biomeOf = run => run.biomes[run.zone]
+/* partida de una sola ronda: su dificultad y su experiencia dependen del bioma, no de la zona */
+export const isSolo = run => run.biomes.length === 1
+const tierOf = run => (isSolo(run) ? biomeOf(run) : run.zone)
+const speedOf = run => (isSolo(run) ? A.soloSpeed : A.zoneSpeed)[tierOf(run)]
+export const xpOf = run => (isSolo(run) ? PROGRESS.soloXp : PROGRESS.zoneXp)[tierOf(run)]
 export const slotsOf = run => HEROES[run.hero].slots
 export const has = (run, relic) => run.relics.includes(relic)
 export const rngFor = (run, tag) => createRng(`${run.seed}-${run.zone}-${run.row}-${run.col}-${tag}`)
@@ -31,9 +41,9 @@ export const reachable = (run) => {
 }
 export const enter = (run, { row, col }) => { run.row = row; run.col = col; run.path.push(col) }
 export const nextZone = (run) => {
-  if (run.zone + 1 >= A.zones) return false
+  if (run.zone + 1 >= run.biomes.length) return false
   run.zone++
-  Object.assign(run, { map: makeMap(run.seed, run.zone), row: -1, col: 0, path: [] })
+  Object.assign(run, { map: makeMap(run.seed, run.zone, biomeOf(run)), row: -1, col: 0, path: [] })
   return true
 }
 
@@ -80,7 +90,7 @@ export const battleTokens = (run, kind, rng) => {
 export const addBlocks = (run, kind, tokens, rng) => {
   const list = [...tokens], blocks = {}
   if (kind !== 'battle' && kind !== 'hard') return { tokens: list, blocks }
-  const n = A.fightBlocks[run.zone].filter(p => rng() < p).length
+  const n = A.fightBlocks[tierOf(run)].filter(p => rng() < p).length
   /* uno por cada trozo de la frase, nunca al principio ni al final */
   for (let i = n - 1; i >= 0; i--) {
     const size = (tokens.length - 1) / n
@@ -93,11 +103,11 @@ export const addBlocks = (run, kind, tokens, rng) => {
 export const bossPowers = rng => shuffle(['ink', 'rush', 'wall'], rng).slice(0, A.boss.at.length)
 /* ritmo del muro: cae y sale más rápido según el nivel y la zona */
 export const wallFor = (run) => {
-  const k = A.levels[run.level] * A.zoneSpeed[run.zone]
+  const k = A.levels[run.level] * speedOf(run)
   return { fallMs: A.wall.fallMs / k, gapMs: A.wall.gapMs / k }
 }
 export const enemyFor = (run, kind) => {
-  const wpm = A.wpm[kind] * A.levels[run.level] * A.zoneSpeed[run.zone] * (1 + A.rowSpeed * Math.max(0, run.row))
+  const wpm = A.wpm[kind] * A.levels[run.level] * speedOf(run) * (1 + A.rowSpeed * Math.max(0, run.row))
   return {
     cps: (wpm * 5 / 60) * (has(run, 'anchor') ? RELICS.anchor.mult : 1),
     delay: has(run, 'boots') ? RELICS.boots.ms : 0,

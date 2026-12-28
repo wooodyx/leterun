@@ -1,6 +1,7 @@
+import { ADVENTURE } from './balance.js'
 import { createRng, shuffle } from '../engine/rng.js'
 
-/* Mapa de una zona: 5 filas para elegir y el boss en la sexta.
+/* Mapa de una zona: varias filas para elegir y el boss en la última.
    wordLen: cuanto más difícil el nodo, más larga la palabra que hay que escribir para entrar */
 export const NODES = {
   battle: { icon: '⚔', wordLen: 's' },
@@ -13,14 +14,27 @@ export const NODES = {
   night: { icon: '🌙', wordLen: 's' },
   boss: { icon: '💀', wordLen: 'b' },
 }
-/* fixed: siempre sale · pool: se completa al azar sin repetir */
-const ROWS = [
+/* fixed: siempre sale · pool: se completa al azar sin repetir · size: cuántos salen (sin él, 2 o 3) */
+const ANY = ['battle', 'hard', 'timed', 'event', 'shop', 'blocks']
+const REST = { fixed: ['night', 'shop'], pool: ['event', 'hard'] }
+const LONG = [
   { fixed: ['battle'], pool: ['timed', 'hard', 'event', 'blocks'] },
   { fixed: [], pool: ['battle', 'hard', 'timed', 'event', 'shop', 'blocks'] },
   { fixed: ['battle'], pool: ['hard', 'timed', 'event', 'night', 'blocks'] },
   { fixed: ['mini'], pool: ['shop', 'event', 'timed', 'hard', 'blocks'] },
-  { fixed: ['night', 'shop'], pool: ['event', 'hard'] },
+  REST,
 ]
+/* mix alterna pasos de una sola opción con otros de varias */
+export const SHAPES = {
+  short: [LONG[0], { fixed: ['battle'], pool: ['timed', 'event', 'blocks', 'shop'] }, REST],
+  long: LONG,
+  mix: [
+    { size: 1, fixed: ['battle'], pool: [] }, { size: 3, fixed: [], pool: ANY },
+    { size: 1, fixed: ['blocks'], pool: [] }, { size: 3, fixed: ['battle'], pool: ['hard', 'timed', 'event', 'night'] },
+    { size: 1, fixed: ['mini'], pool: [] }, REST,
+  ],
+}
+export const stepsOf = biome => SHAPES[ADVENTURE.shapes[biome]].length
 
 /* recorre las dos filas a la vez: ningún nodo queda suelto y las líneas no se cruzan */
 const connect = (a, b, rng) => {
@@ -37,10 +51,10 @@ const connect = (a, b, rng) => {
   return edges
 }
 
-export const makeMap = (seed, zone) => {
+export const makeMap = (seed, zone, biome) => {
   const rng = createRng(`${seed}-map-${zone}`)
-  const rows = ROWS.map(({ fixed, pool }) => {
-    const size = Math.max(fixed.length, 2 + Math.floor(rng() * 2))
+  const rows = SHAPES[ADVENTURE.shapes[biome]].map(({ size: n, fixed, pool }) => {
+    const size = n || Math.max(fixed.length, 2 + Math.floor(rng() * 2))
     return shuffle([...fixed, ...shuffle(pool, rng).slice(0, size - fixed.length)], rng)
   })
   rows.push(['boss'])

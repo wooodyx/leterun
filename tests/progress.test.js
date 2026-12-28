@@ -6,10 +6,11 @@ import { newRun } from '../src/domain/run.js'
 it('empieza con 3 biomas y el último nivel los abre todos', () => {
   expect(openBiomes(0)).toBe(3)
   expect(openBiomes(1e6)).toBe(ADVENTURE.biomes)
-  expect(PROGRESS.zoneXp).toHaveLength(ADVENTURE.zones)
+  expect(PROGRESS.zoneXp).toHaveLength(Math.max(...ADVENTURE.rounds))
+  expect(PROGRESS.soloXp).toHaveLength(ADVENTURE.rounds.filter(n => n === 1).length)
 })
 it('superar una zona sube un nivel como mucho', () => {
-  for (let xp = 0; xp < 1200; xp += 10) for (const n of PROGRESS.zoneXp) expect(levelOf(xp + n) - levelOf(xp)).toBeLessThanOrEqual(1)
+  for (let xp = 0; xp < 1200; xp += 10) for (const n of [...PROGRESS.zoneXp, ...PROGRESS.soloXp]) expect(levelOf(xp + n) - levelOf(xp)).toBeLessThanOrEqual(1)
 })
 it('cada bioma se abre justo en el nivel que anuncia', () => {
   for (let i = 0; i < ADVENTURE.biomes; i++) expect(openBiomes(PROGRESS.levels[levelFor(i) - 1])).toBeGreaterThan(i)

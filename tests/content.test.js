@@ -3,7 +3,7 @@ import { WORDS, bucketOf, drawMany } from '../src/domain/words.js'
 import { ADVENTURE } from '../src/domain/balance.js'
 import { COLORS, contrast, drawBlock } from '../src/domain/blocks.js'
 import { PHRASES } from '../src/domain/phrases.js'
-import { makeMap } from '../src/domain/map.js'
+import { makeMap, stepsOf } from '../src/domain/map.js'
 import { createRng } from '../src/engine/rng.js'
 import { initial } from '../src/engine/typing.js'
 
@@ -51,16 +51,20 @@ describe('bloques de color', () => {
 })
 
 describe('mapa', () => {
-  it('es igual con la misma semilla', () => expect(makeMap('a', 1)).toEqual(makeMap('a', 1)))
-  it('tiene 6 filas, todos los nodos conectados y descanso antes del boss', () => {
-    for (let s = 0; s < 300; s++) {
-      const { rows, edges } = makeMap(s, s % 3)
-      expect(rows).toHaveLength(6)
-      expect(rows[5]).toEqual(['boss'])
-      expect(rows[4]).toEqual(expect.arrayContaining(['night', 'shop']))
+  it('es igual con la misma semilla', () => expect(makeMap('a', 1, 3)).toEqual(makeMap('a', 1, 3)))
+  it('el primero tiene 3 pasos, el segundo 5 y el tercero mezcla pasos de una y de varias opciones', () => {
+    expect([stepsOf(0), stepsOf(1)]).toEqual([3, 5])
+    for (let s = 0; s < 50; s++) expect(makeMap(s, 0, 2).rows.map(r => r.length).slice(0, 5)).toEqual([1, 3, 1, 3, 1])
+  })
+  it('todos los nodos están conectados y hay descanso antes del boss', () => {
+    for (let s = 0; s < 350; s++) {
+      const biome = s % ADVENTURE.biomes, { rows, edges } = makeMap(s, s % 3, biome)
+      expect(rows).toHaveLength(stepsOf(biome) + 1)
+      expect(rows.at(-1)).toEqual(['boss'])
+      expect(rows.at(-2)).toEqual(expect.arrayContaining(['night', 'shop']))
       edges.forEach((e, r) => {
-        expect(rows[r].length).toBeGreaterThanOrEqual(2)
         expect(rows[r].length).toBeLessThanOrEqual(3)
+        expect(new Set(rows[r]).size).toBe(rows[r].length)
         expect(new Set(e.map(x => x[0])).size).toBe(rows[r].length)
         expect(new Set(e.map(x => x[1])).size).toBe(rows[r + 1].length)
       })
