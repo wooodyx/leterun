@@ -1,6 +1,5 @@
 <script setup>
-/* Elegir el mapa de una partida nueva. Primero el bioma final; si pide varias zonas, luego las que se cruzan antes, en orden. Esc lo atiende Adventure con `back()` */
-import { computed, ref } from 'vue'
+/* Elegir el bioma de una partida nueva. Esc lo atiende Adventure */
 import { ADVENTURE } from '../domain/balance.js'
 import { stepsOf } from '../domain/map.js'
 import { levelFor, levelInfo, openBiomes } from '../domain/progress.js'
@@ -10,37 +9,27 @@ import ChoiceBoard from './ChoiceBoard.vue'
 
 const emit = defineEmits(['pick', 'exit'])
 const info = levelInfo(progress.xp), open = openBiomes(progress.xp)
-const route = ref([]) // el final va primero
-const total = computed(() => (route.value.length ? ADVENTURE.rounds[route.value[0]] : 0))
-const placeOf = i => (i ? i : total.value) // puesto en la ruta de la elección i
-/* deshace la última elección; sin ninguna, vuelve a los héroes */
-const back = () => (route.value.length ? route.value.pop() : emit('exit'))
-defineExpose({ back })
-const options = computed(() => [
-  ...t('zones').map((title, i) => {
-    const at = route.value.indexOf(i)
-    return { id: `b${i}`, biome: i + 1, title, desc: `${t('bosses')[i]} · ${t(ADVENTURE.rounds[i] > 1 ? 'roundsOf' : 'roundOf', { r: ADVENTURE.rounds[i], n: stepsOf(i) })}`, len: 'm', disabled: at >= 0 || i >= open, picked: at < 0 ? 0 : placeOf(at), why: i >= open ? t('opensAt', { n: levelFor(i) }) : '' }
-  }),
+const options = [
+  ...t('zones').map((title, i) => ({
+    id: `b${i}`, biome: i + 1, title, desc: `${t('bosses')[i]} · ${t(ADVENTURE.rounds[i] > 1 ? 'roundsOf' : 'roundOf', { r: ADVENTURE.rounds[i], n: stepsOf(i) })}`,
+    len: 'm', disabled: i >= open, why: i >= open ? t('opensAt', { n: levelFor(i) }) : '',
+  })),
   { id: 'random', icon: 'random', title: t('randomBiome'), desc: t('randomBiomeD'), len: 's' },
-])
-const choose = (id) => {
-  if (id !== 'random') route.value.push(Number(id.slice(1)))
-  if (id !== 'random' && route.value.length < total.value) return
-  const [dest, ...via] = route.value
-  emit('pick', { dest, via })
-}
+]
+/* sin bioma, newRun lo saca al azar entre los abiertos */
+const choose = id => emit('pick', id === 'random' ? undefined : Number(id.slice(1)))
 </script>
 
 <template>
   <section class="biomes">
-    <header><button type="button" @click="back">{{ t(route.length ? 'undo' : 'goBack') }} <kbd>Esc</kbd></button>
+    <header><button type="button" @click="emit('exit')">{{ t('goBack') }} <kbd>Esc</kbd></button>
       <div class="level">
         <b>{{ t('level', { n: info.level }) }}</b><span>{{ info.need ? t('xpOf', info) : t('xpMax') }}</span>
         <i v-if="info.need" :title="t('xpNext')"><i :style="{ width: `${info.have / info.need * 100}%` }" /></i>
       </div>
     </header>
     <main>
-      <div class="head"><h1>{{ t('chooseBiomes') }}</h1><p role="status">{{ total > 1 ? t('chooseVia', { name: t('zones')[route[0]], n: Math.min(route.length, total - 1), total }) : t('chooseBiomesD') }}</p></div>
+      <div class="head"><h1>{{ t('chooseBiomes') }}</h1><p>{{ t('chooseBiomesD') }}</p></div>
       <ChoiceBoard :options="options" @pick="choose" />
     </main>
   </section>

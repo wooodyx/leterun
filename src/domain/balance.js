@@ -2,9 +2,10 @@
 export const DOUBLE_MS = 300
 
 export const ADVENTURE = {
-  /* por bioma: zonas de la partida que termina en él, y forma de su mapa (SHAPES en map.js) */
+  /* por bioma: rondas (mapas seguidos del mismo bioma). shapes: forma del mapa (SHAPES en map.js) de los de una ronda; con varias, todos son routeShape */
   rounds: [1, 1, 1, 2, 2, 3, 3],
-  shapes: ['short', 'long', 'mix', 'long', 'mix', 'long', 'mix'],
+  shapes: ['short', 'long', 'mix'],
+  routeShape: 'short',
   biomes: 7,
   levels: { easy: 0.65, normal: 1, hard: 1.4 },
   /* velocidad del enemigo en palabras por minuto (5 letras = 1 palabra) */

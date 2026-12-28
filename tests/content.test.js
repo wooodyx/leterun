@@ -3,7 +3,7 @@ import { WORDS, bucketOf, drawMany } from '../src/domain/words.js'
 import { ADVENTURE } from '../src/domain/balance.js'
 import { COLORS, contrast, drawBlock } from '../src/domain/blocks.js'
 import { PHRASES } from '../src/domain/phrases.js'
-import { makeMap, stepsOf } from '../src/domain/map.js'
+import { makeMap, SHAPES, stepsOf } from '../src/domain/map.js'
 import { createRng } from '../src/engine/rng.js'
 import { initial } from '../src/engine/typing.js'
 
@@ -51,17 +51,19 @@ describe('bloques de color', () => {
 })
 
 describe('mapa', () => {
-  it('es igual con la misma semilla', () => expect(makeMap('a', 1, 3)).toEqual(makeMap('a', 1, 3)))
-  it('el primero tiene 3 pasos, el segundo 5 y el tercero mezcla pasos de una y de varias opciones', () => {
-    expect([stepsOf(0), stepsOf(1)]).toEqual([3, 5])
-    for (let s = 0; s < 50; s++) expect(makeMap(s, 0, 2).rows.map(r => r.length).slice(0, 5)).toEqual([1, 3, 1, 3, 1])
+  it('es igual con la misma semilla', () => expect(makeMap('a', 1, 'short')).toEqual(makeMap('a', 1, 'short')))
+  it('el primero tiene 3 pasos, el segundo 5, el tercero es mixto y los de las rutas, 3', () => {
+    expect([0, 1, 3, 4, 5, 6].map(stepsOf)).toEqual([3, 5, 3, 3, 3, 3])
+    for (let s = 0; s < 50; s++) expect(makeMap(s, 0, 'mix').rows.map(r => r.length).slice(0, 5)).toEqual([1, 3, 1, 3, 1])
   })
-  it('todos los nodos están conectados y hay descanso antes del boss', () => {
-    for (let s = 0; s < 350; s++) {
-      const biome = s % ADVENTURE.biomes, { rows, edges } = makeMap(s, s % 3, biome)
-      expect(rows).toHaveLength(stepsOf(biome) + 1)
-      expect(rows.at(-1)).toEqual(['boss'])
+  it('todos los nodos están conectados y hay descanso antes del final', () => {
+    const shapes = Object.keys(SHAPES)
+    for (let s = 0; s < 360; s++) {
+      const shape = shapes[s % 3], exit = s % 2 === 1, { rows, edges } = makeMap(s, s % 3, shape, exit)
+      expect(rows).toHaveLength(SHAPES[shape].length + 1)
+      expect(rows.at(-1)).toEqual(exit ? ['mini', 'battle'] : ['boss'])
       expect(rows.at(-2)).toEqual(expect.arrayContaining(['night', 'shop']))
+      if (exit) expect(edges.at(-1)).toHaveLength(rows.at(-2).length * 2) // desde todos se puede elegir
       edges.forEach((e, r) => {
         expect(rows[r].length).toBeLessThanOrEqual(3)
         expect(new Set(rows[r]).size).toBe(rows[r].length)

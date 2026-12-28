@@ -2,8 +2,9 @@
 import { computed, provide, reactive, ref, watch } from 'vue'
 import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
 import { levelOf, openBiomes } from '../domain/progress.js'
-import { addBlocks, addHelper, addRelic, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
+import { addBlocks, addHelper, addRelic, atExit, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
+import { play } from '../engine/sound.js'
 import { useAlt } from '../engine/useAlt.js'
 import { useEscape } from '../engine/useEscape.js'
 import { progress, saveRun, settings } from '../settings.js'
@@ -26,7 +27,7 @@ import Settings from './Settings.vue'
 const props = defineProps({ saved: { type: Object, default: null } })
 const emit = defineEmits(['exit'])
 
-const create = (hero, route) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, ...route, open: openBiomes(progress.xp) })
+const create = (hero, biome) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, biome, open: openBiomes(progress.xp) })
 const run = ref(upgrade(props.saved) || create())
 provide('hero', computed(() => run.value.hero))
 /* stage.kind: hero · route (biomas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
@@ -37,8 +38,7 @@ const show = (kind, data = null) => { badge.value = null; Object.assign(stage, {
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
 /* la partida anterior se reemplaza aquí, no antes: volver sin elegir la conserva */
-const begin = (picked) => { run.value = create(stage.data.hero, picked); toMap() }
-const route = ref(null)
+const begin = (biome) => { run.value = create(stage.data.hero, biome); toMap() }
 const note = (data, after) => show('note', { ...data, after })
 const end = (won) => {
   saveRun(null)
@@ -82,33 +82,49 @@ const afterBoss = () => {
   if (nextZone(run.value)) relicOffer(() => zoneWon(xp, true))
   else zoneWon(xp, false)
 }
+/* después de una batalla que no es del boss. Si era la salida de un mapa intermedio, se pasa al siguiente */
+const onward = (relic) => {
+  const go = relic ? relicOffer : fn => fn()
+  if (!atExit(run.value)) return go(toMap)
+  const xp = xpOf(run.value), text = `${t('roundDone', { n: run.value.zone + 1, total: run.value.biomes.length })} ${t('xpUp', { n: xp })}`
+  play('completo')
+  note({ art: 'zona', look: 'mix', title: t('roundClear'), text }, () => { nextZone(run.value); go(() => zoneWon(xp, true)) })
+}
+/* gana monedas y suena: todo lo que da dinero salvo el boss, que ya tiene el sonido de mapa completado */
+const gain = (coins) => {
+  const got = earn(run.value, coins)
+  if (got) play('oro')
+  return got
+}
 const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
   if (!won) {
+    play('perdiste')
     const lost = { art: 'derrota', look: 'lost', title: t('lost'), life: true, foe: kind }
     if (duel) return note({ ...lost, text: t('lostSafe') }, toMap)
     r.lives--
     if (r.lives <= 0) return end(false)
-    return kind === 'boss' ? note({ ...lost, text: t('lostBoss') }, () => fight('boss')) : note({ ...lost, text: t('lostD') }, toMap)
+    return kind === 'boss' ? note({ ...lost, text: t('lostBoss') }, () => fight('boss')) : note({ ...lost, text: t('lostD') }, () => onward(false))
   }
-  const coins = earn(r, A.coins[kind] + (errors ? 0 : A.coins.perfect))
+  const prize = A.coins[kind] + (errors ? 0 : A.coins.perfect), coins = kind === 'boss' ? earn(r, prize) : gain(prize)
   const perfect = errors ? '' : t('perfect')
   if (kind === 'boss') {
     const before = r.lives
     heal(r)
+    play('completo')
     const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: xpOf(r) }), perfect].filter(Boolean).join(' ')
     return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, afterBoss)
   }
-  note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, kind === 'mini' || duel ? () => relicOffer(toMap) : toMap)
+  note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, () => onward(kind === 'mini' || duel))
 }
 const timedDone = ({ words, letters }) => {
-  const coins = earn(run.value, Math.floor(letters / A.lettersPerCoin))
+  const coins = gain(Math.floor(letters / A.lettersPerCoin))
   note({ art: 'tiempo', look: 'mix', title: t('timeUp'), text: t('timedD', { n: words }), coins }, toMap)
 }
 
 const wallDone = ({ broken }) => {
   const { count, coin, perfect } = A.wall, all = broken === count
-  const coins = earn(run.value, broken * coin + (all ? perfect : 0))
+  const coins = gain(broken * coin + (all ? perfect : 0))
   note({ art: 'cofre', look: 'mix', title: t(broken * 2 >= count ? 'wallEnd' : 'n_blocks'), text: [t('wallD', { n: broken, total: count }), all ? t('perfect') : ''].filter(Boolean).join(' '), coins }, toMap)
 }
 
@@ -147,10 +163,10 @@ const board = computed(() => {
       ...r.helpers.map(h => ({ id: h.id, icon: h.id, title: t('nightUp', { name: t(`h_${h.id}`) }), desc: t('nightUpD', { a: h.uses, b: h.uses + (h.id === 'letter' ? 3 : 1) }), len: 'm', run: () => { h.uses += h.id === 'letter' ? 3 : 1; toMap() } })),
       { id: 'leave', icon: 'salir', title: t('nightLeave'), desc: t('nightLeaveD'), run: toMap }] }
     case 'event': switch (d.kind) {
-      case 'chest': return { title: t('e_chest'), options: [{ id: 'yes', icon: 'coins', title: t('e_chest_a'), desc: t('e_chest_d'), price: `+${A.coins.chest}`, len: 'm', run: () => { earn(r, A.coins.chest); toMap() } }] }
+      case 'chest': return { title: t('e_chest'), options: [{ id: 'yes', icon: 'coins', title: t('e_chest_a'), desc: t('e_chest_d'), price: `+${A.coins.chest}`, len: 'm', run: () => { gain(A.coins.chest); toMap() } }] }
       case 'gift': return { title: t('e_gift'), options: [
         { id: 'yes', ...helperOption(d.helper), title: `${t('e_gift_a')}: ${t(`h_${d.helper}`)}`, len: 'm', run: () => { addHelper(r, d.helper); toMap() } },
-        { id: 'coins', icon: 'coins', title: t('e_gift_b'), desc: t('e_gift_bD'), price: `+${A.coins.gift}`, run: () => { earn(r, A.coins.gift); toMap() } }] }
+        { id: 'coins', icon: 'coins', title: t('e_gift_b'), desc: t('e_gift_bD'), price: `+${A.coins.gift}`, run: () => { gain(A.coins.gift); toMap() } }] }
       case 'pact': return { title: t('e_pact'), options: [
         { id: 'yes', icon: 'event', title: t('e_pact_a'), desc: t('e_pact_d'), len: 'l', run: () => { r.lives--; relicOffer(toMap) } }, { ...no(), run: toMap }] }
       default: return { title: t('e_duel'), options: [
@@ -172,7 +188,7 @@ const whenBack = fn => (...args) => { if (over.value) late = () => fn(...args); 
 const onBattle = whenBack(battleDone), onWall = whenBack(wallDone)
 const pause = () => {
   if (stage.kind === 'hero') return emit('exit')
-  if (stage.kind === 'route') return route.value.back()
+  if (stage.kind === 'route') return show('hero')
   if (stage.kind !== 'end') over.value = 'pause'
 }
 const resume = () => {
@@ -198,7 +214,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
 <template>
   <RunEnd v-if="stage.kind === 'end'" :data="stage.data" @again="show('hero')" @home="emit('exit')" />
   <Heroes v-else-if="stage.kind === 'hero'" @pick="show('route', { hero: $event })" @exit="emit('exit')" />
-  <Biomes v-else-if="stage.kind === 'route'" ref="route" @pick="begin" @exit="show('hero')" />
+  <Biomes v-else-if="stage.kind === 'route'" @pick="begin" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :inert="!!over">
       <TopBar :title="t('zones')[biomeOf(run)]" :sub="isSolo(run) ? t('oneRound') : t('zone', { n: run.zone + 1, total: run.biomes.length })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">

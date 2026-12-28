@@ -8,7 +8,7 @@ const write = (k, v) => {
   } catch { /* sin almacenamiento se juega igual, solo no se guarda */ }
 }
 /* valores posibles de cada ajuste; el primero es el normal */
-export const CHOICES = { lang: ['es', 'en'], level: ['easy', 'normal', 'hard'], text: ['normal', 'big', 'huge'], motion: ['full', 'less'] }
+export const CHOICES = { lang: ['es', 'en'], level: ['easy', 'normal', 'hard'], text: ['normal', 'big', 'huge'], motion: ['full', 'less'], sound: ['on', 'off'] }
 const valid = (k, fallback) => { const v = read(k); return CHOICES[k].includes(v) ? v : fallback }
 const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -18,8 +18,9 @@ export const settings = reactive({
   level: valid('level', 'normal'),
   text: valid('text', 'normal'),
   motion: valid('motion', calm ? 'less' : 'full'), // sin elegir, sigue al sistema
+  sound: valid('sound', 'on'),
 })
-for (const k of ['lang', 'name', 'level', 'text', 'motion']) watch(() => settings[k], v => write(k, v))
+for (const k of ['lang', 'name', 'level', 'text', 'motion', 'sound']) watch(() => settings[k], v => write(k, v))
 /* tokens.css usa estas clases */
 watch(() => [settings.lang, settings.text, settings.motion], ([lang, text, motion]) => {
   Object.assign(document.documentElement, { lang, className: `text-${text} motion-${motion}` })

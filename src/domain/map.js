@@ -1,7 +1,8 @@
 import { ADVENTURE } from './balance.js'
 import { createRng, shuffle } from '../engine/rng.js'
 
-/* Mapa de una zona: varias filas para elegir y el boss en la última.
+/* Mapa de una zona: varias filas para elegir y, en la última, el boss.
+   En partidas de varias rondas, solo la última tiene boss: las demás terminan en EXIT, a elegir entre minijefe y camino normal.
    wordLen: cuanto más difícil el nodo, más larga la palabra que hay que escribir para entrar */
 export const NODES = {
   battle: { icon: '⚔', wordLen: 's' },
@@ -34,7 +35,9 @@ export const SHAPES = {
     { size: 1, fixed: ['mini'], pool: [] }, REST,
   ],
 }
-export const stepsOf = biome => SHAPES[ADVENTURE.shapes[biome]].length
+const EXIT = ['mini', 'battle']
+export const shapeOf = biome => (ADVENTURE.rounds[biome] > 1 ? ADVENTURE.routeShape : ADVENTURE.shapes[biome])
+export const stepsOf = biome => SHAPES[shapeOf(biome)].length
 
 /* recorre las dos filas a la vez: ningún nodo queda suelto y las líneas no se cruzan */
 const connect = (a, b, rng) => {
@@ -51,13 +54,15 @@ const connect = (a, b, rng) => {
   return edges
 }
 
-export const makeMap = (seed, zone, biome) => {
+export const makeMap = (seed, zone, shape, exit = false) => {
   const rng = createRng(`${seed}-map-${zone}`)
-  const rows = SHAPES[ADVENTURE.shapes[biome]].map(({ size: n, fixed, pool }) => {
+  const rows = SHAPES[shape].map(({ size: n, fixed, pool }) => {
     const size = n || Math.max(fixed.length, 2 + Math.floor(rng() * 2))
     return shuffle([...fixed, ...shuffle(pool, rng).slice(0, size - fixed.length)], rng)
   })
-  rows.push(['boss'])
+  rows.push(exit ? EXIT : ['boss'])
   const edges = rows.slice(1).map((row, r) => connect(rows[r].length, row.length, rng))
+  /* a la salida se llega desde cualquier nodo: siempre se puede elegir */
+  if (exit) edges[edges.length - 1] = rows.at(-2).flatMap((_, i) => EXIT.map((_, j) => [i, j]))
   return { rows, edges }
 }

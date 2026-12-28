@@ -1,22 +1,17 @@
 import { ADVENTURE as A, HELPERS, HEROES, PROGRESS, RELICS } from './balance.js'
 import { drawBlock } from './blocks.js'
 import { PHRASES } from './phrases.js'
-import { makeMap } from './map.js'
+import { makeMap, shapeOf } from './map.js'
 import { drawMany } from './words.js'
 import { createRng, pick, shuffle } from '../engine/rng.js'
 
 /* Reglas de una partida de Aventura, sin interfaz. `run` es un objeto plano que se guarda en localStorage. */
-/* ruta de la partida: termina en `dest` y antes pasa por `via`. Lo que falte sale al azar entre los `open` primeros, sin repetir */
-const makeRoute = ({ seed, dest, via, open }) => {
-  const mixed = shuffle(Array.from({ length: open }, (_, i) => i), createRng(`${seed}-biomes`))
-  const end = dest ?? mixed[0]
-  const rest = mixed.filter(i => i !== end && !via.includes(i))
-  return [...[...via, ...rest].slice(0, A.rounds[end] - 1), end]
-}
-export const newRun = ({ seed, lang, level, hero = 'lete', dest, via = [], open = A.biomes }) => {
-  const biomes = makeRoute({ seed, dest, via, open })
+const mapFor = (seed, biomes, zone) => makeMap(seed, zone, shapeOf(biomes.at(-1)), zone < biomes.length - 1)
+export const newRun = ({ seed, lang, level, hero = 'lete', biome, open = A.biomes }) => {
+  const end = biome ?? Math.floor(createRng(`${seed}-biomes`)() * open)
+  const biomes = Array(A.rounds[end]).fill(end) // uno por ronda. Las partidas guardadas de antes pueden mezclar varios
   return {
-    seed, lang, level, hero, biomes, zone: 0, map: makeMap(seed, 0, biomes[0]), row: -1, col: 0, path: [],
+    seed, lang, level, hero, biomes, zone: 0, map: mapFor(seed, biomes, 0), row: -1, col: 0, path: [],
     lives: HEROES[hero].lives, maxLives: HEROES[hero].lives, coins: 0, helpers: [], relics: [], words: 0, errors: 0,
   }
 }
@@ -39,11 +34,14 @@ export const reachable = (run) => {
     : run.map.edges[run.row].filter(([from]) => from === run.col).map(([, to]) => to)
   return cols.map(col => ({ row: next, col, kind: run.map.rows[next][col] }))
 }
+/* mapa intermedio de una ruta: sin boss. atExit: ya se está en su último nodo */
+export const hasExit = run => run.map.rows.at(-1)[0] !== 'boss'
+export const atExit = run => hasExit(run) && run.row === run.map.rows.length - 1
 export const enter = (run, { row, col }) => { run.row = row; run.col = col; run.path.push(col) }
 export const nextZone = (run) => {
   if (run.zone + 1 >= run.biomes.length) return false
   run.zone++
-  Object.assign(run, { map: makeMap(run.seed, run.zone, biomeOf(run)), row: -1, col: 0, path: [] })
+  Object.assign(run, { map: mapFor(run.seed, run.biomes, run.zone), row: -1, col: 0, path: [] })
   return true
 }
 

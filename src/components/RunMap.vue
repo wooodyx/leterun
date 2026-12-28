@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { narrow } from '../engine/narrow.js'
 import { NODES } from '../domain/map.js'
-import { biomeOf, reachable } from '../domain/run.js'
+import { biomeOf, hasExit, reachable } from '../domain/run.js'
 import { asHero, CHARS, ICONS, ICON_OF } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
@@ -20,6 +20,7 @@ const NARROW = { box: '0 20 374 350', from: 26, to: 338, mid: 195, gap: 104, k: 
 const size = computed(() => (narrow.value ? NARROW : WIDE))
 
 const last = computed(() => props.run.map.rows.length - 1)
+const exit = computed(() => hasExit(props.run))
 /* row -1 es A, el inicio */
 const at = (row, col) => {
   const s = size.value, n = props.run.map.rows[row]?.length ?? 1
@@ -45,7 +46,7 @@ const drawing = (kind, state) => {
   const name = ICON_OF[kind], tint = TINT[state]
   return tint ? ICONS[name].replace(/#[0-9A-F]{6}/g, c => tint[c] || c) : ICONS[`${name}-sobre-tecla`]
 }
-const nodes = computed(() => props.run.map.rows.slice(0, -1).flatMap((kinds, row) => kinds.map((kind, col) => {
+const nodes = computed(() => props.run.map.rows.slice(0, exit.value ? undefined : -1).flatMap((kinds, row) => kinds.map((kind, col) => {
   const state = stateOf(row, col)
   return { key: `${row}-${col}`, state, here: props.run.row === row && props.run.col === col, svg: drawing(kind, state), ...at(row, col) }
 })))
@@ -63,12 +64,14 @@ const intro = computed(() => {
   if (props.still) return t('mapNext')
   const { row } = props.run, n = next.value.length
   if (row < 0 && n > 1) return t('mapStart')
-  if (row === last.value - 1) return t('mapBoss')
-  if (row === last.value - 2) return t('mapLast')
+  if (row === last.value - 1) return t(exit.value ? 'mapExit' : 'mapBoss')
+  if (row === last.value - 2 && !exit.value) return t('mapLast')
   return n === 1 ? t('mapOne') : t('mapMany', { n })
 })
+/* en la salida, la batalla sencilla es el camino normal */
+const nameOf = ({ row, kind }) => (kind === 'battle' && exit.value && row === last.value ? 'pathNormal' : `n_${kind}`)
 const options = computed(() => next.value.map(n => ({
-  id: n.col, icon: n.kind, strict: n.kind === 'mini' || n.kind === 'boss', title: t(`n_${n.kind}`), desc: t(`n_${n.kind}_d`), len: NODES[n.kind].wordLen,
+  id: n.col, icon: n.kind, strict: n.kind === 'mini' || n.kind === 'boss', title: t(nameOf(n)), desc: t(`${nameOf(n)}_d`), len: NODES[n.kind].wordLen,
 })))
 const go = col => emit('enter', next.value.find(n => n.col === col))
 </script>
@@ -92,7 +95,7 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
             <g v-if="n.state === 'been' && !n.here" transform="translate(26 -26)"><circle r="11" class="tick" /><path d="M-5 0l3.500 4 6-7.500" class="check" /></g>
           </template>
         </g>
-        <g :class="boss.state" :transform="`translate(${boss.x} ${boss.y}) scale(${size.boss})`">
+        <g v-if="!exit" :class="boss.state" :transform="`translate(${boss.x} ${boss.y}) scale(${size.boss})`">
           <circle r="62" class="lair" /><g transform="translate(0 8) scale(1.4)" v-html="CHARS[`boss-${biomeOf(run) + 1}-circulo`]" />
           <g transform="translate(0 88)"><rect x="-40" y="-16" width="80" height="30" rx="7" class="tag" /><text y="5" class="tag-text">{{ t('n_boss') }}</text></g>
         </g>

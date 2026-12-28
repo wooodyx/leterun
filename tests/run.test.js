@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { ADVENTURE } from '../src/domain/balance.js'
-import { addBlocks, addHelper, addRelic, battleTokens, bossPowers, earn, enemyFor, enter, fallFor, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
+import { addBlocks, addHelper, addRelic, atExit, battleTokens, bossPowers, earn, enemyFor, enter, fallFor, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
 
-const make = () => newRun({ seed: 'z', lang: 'es', level: 'normal', dest: 6 })
+const make = () => newRun({ seed: 'z', lang: 'es', level: 'normal', biome: 6 })
 
 describe('partida de Aventura', () => {
-  it('siempre se puede llegar al final de las 3 zonas', () => {
+  it('tres rondas son 3 mapas de 3 pasos: los intermedios terminan en minijefe o camino normal, y solo el último en boss', () => {
     const run = make()
     for (let zone = 0; zone < 3; zone++) {
       while (run.row < run.map.rows.length - 1) enter(run, reachable(run).at(-1))
-      expect(run.map.rows[run.row][run.col]).toBe('boss')
+      expect(run.map.rows).toHaveLength(4)
+      expect(run.map.rows.at(-1)).toEqual(zone < 2 ? ['mini', 'battle'] : ['boss'])
+      expect(atExit(run)).toBe(zone < 2)
       expect(nextZone(run)).toBe(zone < 2)
     }
   })
@@ -32,21 +34,18 @@ describe('partida de Aventura', () => {
     heal(run)
     expect(run.lives).toBe(4)
   })
-  it('la ruta termina en el bioma elegido, tiene sus zonas y no repite', () => {
-    const route = (dest, via) => newRun({ seed: 'z', lang: 'es', level: 'normal', dest, via }).biomes
-    expect([0, 1, 2].map(d => route(d))).toEqual([[0], [1], [2]])
-    expect(route(3, [1])).toEqual([1, 3])
-    expect(route(6, [4, 0])).toEqual([4, 0, 6])
-    for (let d = 0; d < ADVENTURE.biomes; d++) for (const via of [[], [d === 1 ? 2 : 1]]) {
-      const got = route(d, via)
-      expect(got).toHaveLength(ADVENTURE.rounds[d])
-      expect(got.at(-1)).toBe(d)
-      expect(new Set(got).size).toBe(got.length)
-      if (got.length > 1 && via.length) expect(got[0]).toBe(via[0])
-    }
+  it('todas las rondas son del bioma elegido', () => {
+    const at = biome => newRun({ seed: 'z', lang: 'es', level: 'normal', biome }).biomes
+    expect([0, 3, 6].map(at)).toEqual([[0], [3, 3], [6, 6, 6]])
+    for (let s = 0; s < 50; s++) expect(newRun({ seed: s, lang: 'es', level: 'normal', open: 3 }).biomes[0]).toBeLessThan(3)
+  })
+  it('cada ronda tiene un mapa distinto', () => {
+    const run = make(), first = JSON.stringify(run.map.rows.slice(0, 3))
+    nextZone(run)
+    expect(JSON.stringify(run.map.rows.slice(0, 3))).not.toBe(first)
   })
   it('las partidas de una ronda van de menos a más', () => {
-    const solo = [0, 1, 2].map(dest => newRun({ seed: 'z', lang: 'es', level: 'normal', dest }))
+    const solo = [0, 1, 2].map(biome => newRun({ seed: 'z', lang: 'es', level: 'normal', biome }))
     const speed = solo.map(r => enemyFor(r, 'battle').cps), xp = solo.map(xpOf)
     for (const list of [speed, xp]) expect(list).toEqual([...list].sort((m, n) => m - n))
     expect(new Set(speed).size).toBe(3)
@@ -74,7 +73,7 @@ describe('partida de Aventura', () => {
     expect(shots.push).toBeGreaterThan(shots.back)
   })
   it('las palabras del boss caen más rápido cuanto más difícil es la partida', () => {
-    const at = level => fallFor(newRun({ seed: 'z', lang: 'es', level, dest: 0 }), 'shots').fallMs
+    const at = level => fallFor(newRun({ seed: 'z', lang: 'es', level, biome: 0 }), 'shots').fallMs
     expect(at('easy')).toBeGreaterThan(at('normal'))
     expect(at('normal')).toBeGreaterThan(at('hard'))
   })

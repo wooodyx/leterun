@@ -9,6 +9,9 @@ export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLo
 export const initial = text => fold(text)[0]
 const same = (a, b) => a.toLowerCase() === b.toLowerCase()
 
+/* lo que pasa con cada letra buena (hit) o equivocada (miss), en cualquier pantalla: lo pone engine/sound.js */
+export const hooks = { hit: () => {}, miss: () => {} }
+
 /* onError devuelve true si el error queda perdonado (escudo, reliquia) */
 export const createTyper = ({ words = [], onWord, onError } = {}) => {
   const st = reactive({ words, activeId: null, pos: 0, errors: 0, shake: 0, blocked: false })
@@ -19,12 +22,14 @@ export const createTyper = ({ words = [], onWord, onError } = {}) => {
     if (st.activeId !== w.id) w.born = st.shake
     st.activeId = w.id
     st.pos++
+    hooks.hit()
     if (st.pos < w.text.length) return
     release()
     onWord?.(w)
   }
   const miss = (w) => {
     st.shake++
+    hooks.miss()
     if (onError?.(w)) return
     st.errors++
     if (w?.strict) st.pos = 0
