@@ -12,6 +12,7 @@ Dos modos con el mismo motor: **Aventura** (roguelike de un jugador, inspirado e
 npm run dev                          # Vite; también sirve /api/turn con las claves de .env
 npm run build
 npm run lint
+npm run deploy-build                 # lo que corre Vercel: lint, pruebas y build; si algo falla, no se publica
 npm test                             # todas las pruebas (Vitest)
 npx vitest run tests/race.test.js    # un archivo
 npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese texto
@@ -32,7 +33,8 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 - La primera letra elige la palabra: nunca puede haber en pantalla dos con la misma inicial (`a` y `á` cuentan como iguales). `draw()` lo garantiza.
 - Una letra equivocada no se escribe, solo cuenta como error; por eso no hace falta borrar.
 - La palabra se completa con su última letra. Un espacio suelto no hace nada; doble espacio lanza el poder; doble retroceso suelta la palabra.
-- Las tildes y la `ñ` son obligatorias; mayúsculas y minúsculas valen igual. Con `strict` (boss, minijefe), un error reinicia la palabra.
+- Las tildes y la `ñ` son obligatorias, salvo con "Omitir tildes" (`settings.omit`, que apaga `rules.accents`): ahí `e` vale por `é` y `n` por `ñ`, aunque se sigan
+  viendo. `AccentModal.vue` lo pregunta una vez, antes de jugar en español. Mayúsculas y minúsculas valen igual. Con `strict` (boss, minijefe), un error reinicia la palabra.
 
 ### Aventura
 
@@ -100,7 +102,7 @@ son originales, y solo pueden llevar caracteres fáciles de teclear (sin `¿ ¡ 
 
 ## Reglas de código
 
-Las comunes a los proyectos de `E:\Claude\sicard`; ESLint comprueba las dos primeras:
+Las comunes a los proyectos de `E:\Claude\sicard`; ESLint comprueba las tres (la tercera, con una regla propia en `eslint.config.js`):
 
 1. `async/await` con `try/catch`; no usar `.then()` / `.catch()`.
 2. Arrow functions; no usar `function` (los métodos abreviados de objeto sí valen).

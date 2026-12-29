@@ -1,13 +1,18 @@
 <script setup>
+import { computed, ref } from 'vue'
 import { useEscape } from '../engine/useEscape.js'
 import { CHOICES, settings } from '../settings.js'
 import { t } from '../i18n.js'
+import AccentModal from '../components/AccentModal.vue'
 import KeyCatcher from '../components/KeyCatcher.vue'
 import KeyWord from '../components/KeyWord.vue'
 
 defineProps({ inRun: Boolean })
 const emit = defineEmits(['exit'])
 useEscape(() => emit('exit'))
+const practice = ref(false)
+/* en inglés no hay tildes */
+const rows = computed(() => Object.entries(CHOICES).filter(([k]) => k !== 'omit' || settings.lang === 'es'))
 const NAMES = { es: 'Español', en: 'English' }
 const nameOf = (k, v) => (k === 'lang' ? NAMES[v] : t(k === 'level' ? v : `${k}_${v}`))
 </script>
@@ -19,15 +24,17 @@ const nameOf = (k, v) => (k === 'lang' ? NAMES[v] : t(k === 'level' ? v : `${k}_
     <header><button type="button" @click="emit('exit')">{{ t('goBack') }} <kbd>Esc</kbd></button><h1>{{ t('settings') }}</h1></header>
     <main>
       <div class="rows">
-        <div v-for="(values, k) in CHOICES" :key="k" class="line">
+        <div v-for="[k, values] in rows" :key="k" class="line">
           <div class="what"><h2 :id="`set-${k}`">{{ t(`set_${k}`) }}</h2><p>{{ t(inRun && (k === 'lang' || k === 'level') ? `set_${k}_run` : `set_${k}_d`) }}</p></div>
           <div class="picks" role="group" :aria-labelledby="`set-${k}`">
             <button v-for="v in values" :key="v" type="button" class="pick" :aria-pressed="settings[k] === v" @click="settings[k] = v">{{ settings[k] === v ? '✓ ' : '' }}{{ nameOf(k, v) }}</button>
+            <button v-if="k === 'omit'" type="button" @click="practice = true">{{ t('acTry') }}</button>
           </div>
         </div>
       </div>
       <div class="sample"><p>{{ t('sample') }}</p><KeyWord :text="t('sampleWord')" :pos="3" /></div>
     </main>
+    <AccentModal v-if="practice" start="try" @done="practice = false" @close="practice = false" />
   </section>
 </template>
 

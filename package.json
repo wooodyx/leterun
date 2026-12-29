@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy-build": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource/cascadia-mono": "^6.0.0",

@@ -74,8 +74,8 @@ const steps = computed(() => [1, 2, 3, 4].map(n => ({ n, title: t(`how${n}`), de
 const word = computed(() => typer.st.words[0])
 const text = computed(() => {
   switch (step.value) {
-    case 0: return bad.value ? { a: t('missA', { bad: bad.value.typed, c: bad.value.need }), b: t('how2Tip') } : { a: t('how1A'), b: t('how1B') }
-    case 1: return bad.value ? { a: t('missA', { bad: bad.value.typed, c: bad.value.need }), b: t('how2Tip') } : { a: t(missed.value ? 'how2C' : 'how2A'), b: t('how2B') }
+    case 0: return bad.value ? { a: t('missA', { bad: bad.value.typed, c: bad.value.need }), b: t(settings.omit === 'on' ? 'how2TipOff' : 'how2Tip') } : { a: t('how1A'), b: t('how1B') }
+    case 1: return bad.value ? { a: t('missA', { bad: bad.value.typed, c: bad.value.need }), b: t(settings.omit === 'on' ? 'how2TipOff' : 'how2Tip') } : { a: t(missed.value ? 'how2C' : 'how2A'), b: t('how2B') }
     case 2: return { a: t(fired.value ? 'how3C' : typed1.value ? 'how3B' : 'how3A'), b: t('how3Tip') }
     case 3: return { a: t(dropped.value ? 'how4C' : typer.st.activeId == null ? 'how4A' : 'how4B'), b: t('how4Tip') }
     default: return { a: t('howEnd'), b: t('howEndD') }

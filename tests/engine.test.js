@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createDouble, createTyper } from '../src/engine/typing.js'
+import { createDouble, createTyper, rules } from '../src/engine/typing.js'
 
 const write = (t, s) => { for (const c of s) t.type(c) }
 const words = (...texts) => texts.map((text, id) => ({ id, text }))
@@ -57,6 +57,18 @@ describe('motor de escritura', () => {
     t.fill(3)
     expect(t.st).toMatchObject({ activeId: null, pos: 0 })
     expect(t.st.words[0].text).toBe('mar')
+  })
+  it('omitir tildes: se aceptan las letras con y sin tilde, salvo en la práctica (exact)', () => {
+    const onWord = vi.fn(), exact = createTyper({ words: words('é'), exact: true }), t = createTyper({ words: words('ñandú', 'pingüino', 'árbol'), onWord })
+    try {
+      rules.accents = false
+      write(t, 'nandupinguinoárbol')
+      expect(onWord).toHaveBeenCalledTimes(3)
+      t.type('x')
+      expect(t.st.errors).toBe(1)
+      exact.type('e')
+      expect(exact.st.errors).toBe(1)
+    } finally { rules.accents = true }
   })
   it('doble pulsación: dentro del tiempo y sin encadenar tres', () => {
     const d = createDouble(300)
