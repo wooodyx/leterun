@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { ICONS, ICON_OF } from '../icons.js'
 
 const props = defineProps({ name: { type: String, required: true }, size: { type: Number, default: 24 }, onKey: Boolean })
-const body = computed(() => ICONS[(ICON_OF[props.name] || props.name) + (props.onKey ? '-sobre-tecla' : '')])
+const file = computed(() => ICON_OF[props.name] || props.name)
+const body = computed(() => (props.onKey && ICONS[`${file.value}-sobre-tecla`]) || ICONS[file.value])
 </script>
 
 <template>

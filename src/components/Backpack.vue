@@ -6,7 +6,7 @@ import { HEROES, RELICS } from '../domain/balance.js'
 import { slotsOf } from '../domain/run.js'
 import { useEscape } from '../engine/useEscape.js'
 import { t } from '../i18n.js'
-import Ball from './Ball.vue'
+import Icon from './Icon.vue'
 import ItemTile from './ItemTile.vue'
 import KeyCatcher from './KeyCatcher.vue'
 
@@ -14,13 +14,13 @@ const props = defineProps({ run: { type: Object, required: true } })
 const emit = defineEmits(['close'])
 useEscape(() => emit('close'))
 const { power, uses } = HEROES[props.run.hero]
-const times = uses === 1 ? t('perFight1') : t('perFight', { n: uses })
+const times = (uses === 1 ? t('perFight1') : t('perFight', { n: uses })).toLowerCase()
 const fill = (list, n, blank) => [...list, ...Array.from({ length: Math.max(0, n - list.length) }, () => blank)]
 const pockets = computed(() => {
   const { helpers, relics } = props.run
   const groups = [
-    [{ id: power, round: true, name: t(`h_${power}`), desc: t(`h_${power}_d`), tag: `${t('itemHero')} · ${times}` }],
-    fill(helpers.map(h => ({ id: h.id, uses: h.uses, name: t(`h_${h.id}`), desc: t(`h_${h.id}_d`), tag: `${t('itemHelper')} · ${h.uses === 1 ? t('use1') : t('uses', { n: h.uses })}` })), slotsOf(props.run), { name: t('emptyHelper'), desc: t('noHelpers'), tag: t('itemHelper') }),
+    [{ id: power, power: true, uses, name: t(`h_${power}`), desc: t(`h_${power}_d`), tag: `${t('itemHero')}, ${times}` }],
+    fill(helpers.map(h => ({ id: h.id, uses: h.uses, name: t(`h_${h.id}`), desc: t(`h_${h.id}_d`), tag: `${t('itemHelper')}, ${h.uses === 1 ? t('use1') : t('uses', { n: h.uses })}` })), slotsOf(props.run), { name: t('emptyHelper'), desc: t('noHelpers'), tag: t('itemHelper') }),
     fill(relics.map(id => ({ id, name: t(`r_${id}`), desc: t(`r_${id}_d`), tag: t('itemRelic') })), Object.keys(RELICS).length, { name: t('emptyRelic'), desc: t('emptyRelicD'), tag: t('itemRelic') }),
   ]
   let at = 0
@@ -50,15 +50,14 @@ const titles = [t('heroPower', { name: t(`hero_${props.run.hero}`) }), t('helper
         <section v-for="(g, i) in pockets" :key="i" :class="`g${i}`">
           <h2>{{ titles[i] }}</h2>
           <div class="row">
-            <span v-if="i === 0" class="who"><Ball :hero="run.hero" :size="1.25" /></span>
             <button v-for="p in g" :key="p.at" type="button" class="pocket" :class="{ seen: p.at === seen }" :aria-label="`${p.name}. ${p.desc}`" :aria-pressed="p.at === seen" @click="seen = p.at" @mouseenter="seen = p.at" @focus="seen = p.at">
-              <ItemTile :id="p.id" :uses="p.uses" :round="p.round" :on="p.at === seen && !!p.id" />
+              <ItemTile :id="p.id" :uses="p.uses" :power="p.power" />
             </button>
           </div>
         </section>
       </div>
       <div class="detail" aria-live="polite">
-        <ItemTile :id="item.id" :round="item.round" class="large" />
+        <span class="big"><Icon v-if="item.id" :name="item.id" on-key /></span>
         <div><small>{{ item.tag }}</small><b>{{ item.name }}</b><p>{{ item.desc }}</p></div>
       </div>
     </div>
@@ -68,34 +67,30 @@ const titles = [t('heroPower', { name: t(`hero_${props.run.hero}`) }), t('helper
 </template>
 
 <style scoped>
-.veil { position: fixed; inset: 0; z-index: 10; display: flex; padding: 20px; overflow-y: auto; background: rgb(6 18 22 / .78); line-height: 1.4; }
-.pack { width: 100%; max-width: 1016px; margin: auto; animation: rise .16s ease-out; --cloth: #7a4639; --cloth-dark: #54302a; --cloth-light: #a05a47; padding: 0 18px 12px; border-radius: 26px 26px 34px 34px; background: var(--cloth); box-shadow: inset 0 0 0 3px var(--cloth-light), 0 10px 0 var(--cloth-dark), 0 20px 26px rgb(0 0 0 / .35); }
-.flap { position: relative; margin: 0 26px 16px; padding: 10px 0 14px; border-radius: 0 0 24px 24px; background: var(--cloth-light); box-shadow: 0 5px 0 var(--cloth-dark); font-size: calc(20px * var(--scale)); font-weight: 650; text-align: center; }
-.buckle { position: absolute; left: 50%; bottom: -13px; width: 40px; height: 22px; margin-left: -20px; border: 5px solid var(--accent); border-radius: 7px; background: var(--cloth-dark); box-shadow: 0 3px 0 var(--accent-edge); }
-.inside { display: flex; gap: 18px; padding: 18px; border-radius: 18px; background: var(--bg); box-shadow: inset 0 6px 14px rgb(0 0 0 / .5); }
-.shelves { flex: 1 1 0; display: flex; flex-wrap: wrap; gap: 14px 34px; }
+.veil { position: fixed; inset: 0; z-index: 10; display: flex; padding: 20px; overflow-y: auto; background: rgb(6 18 25 / .78); line-height: 1.4; }
+.pack { width: min(1080px, 100%); margin: auto; padding: 0 26px 16px; border-radius: 44px 44px 34px 34px; background: linear-gradient(#a85a3c, #6b3324); box-shadow: inset 0 4px 0 #e09a6a, 0 14px 0 #3a1814, 0 40px 44px rgb(2 9 13 / .65); animation: rise .16s ease-out; }
+.flap { position: relative; margin: 0 30px; padding: 14px 0 26px; border-radius: 0 0 40px 40px; background: linear-gradient(#c9744c, #93492f); box-shadow: inset 0 -5px 0 #6b3324, 0 8px 0 #4a2018; font: 700 34px/1.2 var(--mono); text-align: center; text-shadow: 0 3px 0 #4a2018; }
+.buckle { position: absolute; left: 50%; bottom: -20px; width: 58px; height: 38px; margin-left: -29px; border-radius: 12px; background: linear-gradient(#ffeda6, #d9952a); box-shadow: inset 0 0 0 9px rgb(107 67 12 / .75), 0 5px 0 #6b430c; }
+.inside { display: flex; flex-wrap: wrap; gap: 26px; margin-top: 26px; padding: 30px; border-radius: 26px; background: linear-gradient(#0e262e, #143842); box-shadow: inset 0 8px 18px #02090d; }
+.shelves { display: flex; flex: 3 1 480px; flex-wrap: wrap; align-content: flex-start; gap: 22px 44px; }
 .g2 { flex: 1 0 100%; }
-h2 { margin: 0 0 8px; color: var(--dim); font-size: var(--text-s); font-weight: 650; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.who { width: 58px; height: 62px; padding: 56px 0 0 28px; }
-.pocket { padding: 8px 8px 4px; border: 2px solid transparent; border-radius: 16px; background: none; }
-.pocket .tile { --size: 50px; }
-.pocket.seen, button.pocket.seen:hover { border-color: var(--accent); background: var(--panel); }
-.detail { flex: 0 0 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px; border-radius: 16px; background: var(--panel); text-align: center; }
-.large { --size: 104px; }
+.g2 .row { max-width: 352px; }
+h2 { margin: 0 0 12px; font-size: calc(18px * var(--scale)); }
+.row { display: flex; flex-wrap: wrap; gap: 14px; }
+.pocket { display: grid; place-items: center; width: 74px; height: 74px; padding: 0; border: 0; border-radius: 18px; background: #0a1a20; box-shadow: inset 0 5px 10px #02090d, inset 0 0 0 2px #1b3a44; }
+.pocket.seen { box-shadow: 0 0 0 4px var(--accent), 0 0 30px rgb(255 214 90 / .5); }
+.detail { display: flex; flex: 1 1 260px; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; border-radius: 24px; background: var(--panel-face); box-shadow: var(--panel-shadow); text-align: center; }
+.big { display: grid; place-items: center; flex: none; width: 118px; height: 118px; border-radius: 28px; background: var(--key-face); box-shadow: inset 0 3px 0 #fff, 0 10px 0 var(--key-side), 0 20px 18px rgb(2 9 13 / .45); }
+.big .icon { width: 62%; height: 62%; }
 .detail small, .detail b { display: block; }
 .detail small { color: var(--accent); font-size: var(--text-s); }
-.detail b { font-size: calc(21px * var(--scale)); font-weight: 650; }
-.detail p { min-height: 2.8em; margin: 4px 0 0; color: var(--dim); font-size: calc(16px * var(--scale)); }
+.detail b { font: 700 calc(24px * var(--scale))/1.2 var(--mono); }
+.detail p { min-height: 2.8em; margin: 6px 0 0; color: var(--soft); font-size: calc(17px * var(--scale)); }
 @keyframes rise { from { transform: translateY(24px); } }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .tip { margin: 0; font-size: var(--text-s); }
-.close { min-height: 44px; margin-left: auto; padding: 0 16px; background: var(--bg); }
-@media (max-width: 860px) {
-  .inside { flex-direction: column; }
-  .detail { flex: none; flex-direction: row; text-align: left; }
-  .detail > div { flex: 1; }
-  .large { --size: 72px; }
-}
-@media (max-width: 600px) { .veil { padding: 10px 8px 24px; } html[data-keys] .veil { bottom: auto; height: var(--seen); } .pack { padding: 0 10px 10px; } .inside { gap: 12px; padding: 12px; } .shelves { gap: 10px 18px; } .pocket { padding: 6px 6px 3px; } .pocket .tile { --size: 46px; } .who, .tip { display: none; } }
+.close { min-height: 46px; margin-left: auto; padding: 0 16px; }
+@media (max-height: 740px) { .flap { padding: 8px 0 20px; font-size: 28px; } .inside { padding: 20px; } .shelves { gap: 14px 36px; } h2 { margin-bottom: 8px; } .big { width: 88px; height: 88px; } }
+@media (max-width: 860px) { .detail { flex-direction: row; justify-content: flex-start; padding: 16px; text-align: left; } .detail > div { flex: 1; } .big { width: 72px; height: 72px; border-radius: 18px; } }
+@media (max-width: 600px) { .veil { padding: 10px 8px 24px; } html[data-keys] .veil { bottom: auto; height: var(--seen); } .pack { padding: 0 12px 12px; border-radius: 30px 30px 24px 24px; } .flap { font-size: 24px; } .inside { gap: 16px; padding: 18px 14px; } .shelves { flex-basis: 100%; gap: 14px 22px; } .detail { flex-basis: 100%; } .row { gap: 10px; } .pocket { width: 58px; height: 58px; } .pocket .tile { --size: 46px; } .tip { display: none; } }
 </style>

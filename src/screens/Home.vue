@@ -1,64 +1,69 @@
 <script setup>
 import { computed } from 'vue'
-import { CHARS, ZONES } from '../icons.js'
+import { slim } from '../engine/narrow.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
+import { biomeOf, upgrade } from '../domain/run.js'
 import ChoiceBoard from '../components/ChoiceBoard.vue'
+import Landscape from '../components/Landscape.vue'
+import Picture from '../components/Picture.vue'
 
 const props = defineProps({ saved: { type: Object, default: null } })
 const emit = defineEmits(['go'])
 const word = (es, en) => (settings.lang === 'es' ? es : en)
+/* partida guardada: dónde quedó y qué llevaba */
+const resume = computed(() => {
+  const run = upgrade(props.saved)
+  if (!run) return []
+  const { zone, lives, coins, biomes } = run, place = t('zones')[biomeOf(run)]
+  return [{
+    id: 'resume', icon: 'volver', title: t('resume'), desc: biomes.length > 1 ? `${place}. ${t('zone', { n: zone + 1, total: biomes.length })}` : place,
+    facts: [{ icon: 'vida', text: t(lives === 1 ? 'livesN1' : 'livesN', { n: lives }) }, { icon: 'coins', text: t(coins === 1 ? 'coinsN1' : 'coinsN', { n: coins }) }],
+    word: word('volver', 'resume'), look: 'main',
+  }]
+})
 const options = computed(() => [
-  ...(props.saved ? [{ id: 'resume', icon: 'volver', title: t('resume'), desc: t('resumeD', { zone: props.saved.zone + 1, lives: props.saved.lives, coins: props.saved.coins }), word: word('volver', 'resume'), main: true }] : []),
-  { id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t(props.saved ? 'adventureNew' : 'adventureD'), word: word('aventura', 'adventure') },
-  { id: 'race', icon: 'race', title: t('race'), desc: t('raceD'), word: word('carrera', 'compete') },
+  ...resume.value,
+  { id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t(props.saved ? 'adventureNew' : 'adventureD'), word: word('aventura', 'adventure'), look: props.saved ? 'row' : 'main' },
+  { id: 'race', icon: 'race', title: t('race'), desc: t('raceD'), word: word('carrera', 'compete'), look: 'row' },
   { id: 'help', icon: 'help', title: t('help'), desc: t('helpD'), word: word('práctica', 'learn'), look: 'row' },
   { id: 'settings', icon: 'settings', title: t('settings'), desc: t('settingsD'), word: word('opciones', 'options'), look: 'row' },
 ])
-/* franja de cada zona en el paisaje: recorte y qué parte de su dibujo se ve */
-const STRIPS = [
-  { zone: 'zona-1', cut: 'M0 -500H572L390 392H0z', x: -470 },
-  { zone: 'zona-2', cut: 'M572 -500H952L770 392H390z', x: -400 },
-  { zone: 'zona-3', cut: 'M952 -500H1280V392H770z', x: 300 },
-]
+const TILT = [[6, -4], [-2, 2], [3, -2], [-4, 3], [2, -3], [-5, 3], [4, -2]]
 </script>
 
-<!-- eslint-disable vue/no-v-html -- SVG propios, incluidos en el proyecto -->
 <template>
-  <section class="home">
-    <svg class="view" aria-hidden="true" viewBox="0 0 1280 392" preserveAspectRatio="xMidYMax slice">
-      <defs><clipPath v-for="s in STRIPS" :id="s.zone" :key="s.zone"><path :d="s.cut" /></clipPath></defs>
-      <g v-for="s in STRIPS" :key="s.zone" :clip-path="`url(#${s.zone})`"><g :transform="`translate(${s.x} 0)`" v-html="ZONES[s.zone]" /></g>
-    </svg>
+  <section class="page home">
+    <Landscape :cover="!slim"><div class="scrim" /></Landscape>
     <main>
-      <div class="logo">
-        <svg class="runner" aria-hidden="true" viewBox="-150 -44 210 92"><path class="wind" d="M-52 -14h-54M-44 4h-86M-52 22h-46" /><g transform="scale(1.727)" v-html="CHARS['jugador-feliz']" /></svg>
-        <h1 aria-label="Leterun"><span v-for="(c, i) in 'leterun'" :key="i" aria-hidden="true">{{ c }}</span></h1>
+      <div>
+        <h1 aria-label="Leterun"><span v-for="(c, i) in 'leterun'" :key="i" aria-hidden="true" :style="{ transform: `translateY(${TILT[i][0]}px) rotate(${TILT[i][1]}deg)` }">{{ c }}</span></h1>
+        <p class="tagline">{{ t('tagline') }}</p>
       </div>
-      <p class="tagline">{{ t('tagline') }}</p>
-      <ChoiceBoard :key="settings.lang" :options="options" @pick="emit('go', $event)" />
+      <Picture v-if="slim" class="cast" name="inicio-movil" foe="boss-1" />
+      <ChoiceBoard :key="settings.lang" class="menu" stack :options="options" @pick="emit('go', $event)" />
     </main>
   </section>
 </template>
 
 <style scoped>
-.home { --logo: 112px; --view: clamp(330px, 54vh, 620px); position: relative; display: flex; min-height: 100vh; overflow: hidden; line-height: 1.4; }
-.view { position: absolute; left: 0; top: 0; width: 100%; height: var(--view); }
-main { position: relative; flex: 1; display: flex; flex-direction: column; gap: 20px; max-width: 1120px; margin: 0 auto; padding: calc(var(--view) - var(--logo) * 1.6) 32px 28px; }
-.logo { position: relative; align-self: center; }
-.runner { position: absolute; left: 62%; top: calc(var(--logo) * -.77); width: calc(var(--logo) * 1.875); overflow: visible; }
-.wind { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
-h1 { display: flex; gap: calc(var(--logo) * .09); margin: 0; padding-bottom: calc(var(--logo) * .11); font: 700 calc(var(--logo) * .7)/1 var(--mono); text-align: center; }
-h1 span { width: var(--logo); height: calc(var(--logo) * 1.18); border-radius: calc(var(--logo) * .16); background: var(--key); color: var(--key-ink); box-shadow: 0 calc(var(--logo) * .11) 0 var(--key-edge); line-height: calc(var(--logo) * 1.1); }
-h1 span:nth-child(5) { background: var(--accent); box-shadow: 0 calc(var(--logo) * .11) 0 var(--accent-edge); }
-h1 span:nth-child(6) { background: var(--c1); box-shadow: 0 calc(var(--logo) * .11) 0 var(--c1-edge); }
-.tagline { margin: 6px 0 4px; font-size: calc(22px * var(--scale)); text-align: center; }
-@media (max-height: 740px) { .home { --logo: 84px; --view: max(290px, 46vh); } main { gap: 14px; padding-bottom: 18px; } .tagline { margin: 0; } }
-@media (max-width: 960px) { .home { --logo: min(84px, 11.8vw); --view: 460px; } }
-@media (max-width: 600px) {
-  .home { --view: 250px; }
-  main { gap: 14px; padding: 196px 16px 16px; }
-  .runner { left: 48%; top: calc(var(--logo) * -.86); }
-  .tagline { font-size: calc(19px * var(--scale)); }
+.home { --logo: 70px; justify-content: center; }
+.scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 18 25 / .86) 0, rgb(6 18 25 / .62) 30%, rgb(6 18 25 / 0) 52%); }
+main { display: flex; flex-direction: column; gap: clamp(20px, 4vh, 44px); width: min(500px, 100%); margin-left: clamp(16px, 4vw, 100px); }
+h1 { display: flex; gap: 5px; margin: 0; font: 700 calc(var(--logo) * .7)/1 var(--mono); text-align: center; }
+h1 span { width: var(--logo); height: calc(var(--logo) * 1.12); border-radius: calc(var(--logo) * .2); background: var(--key-face); color: var(--key-ink); box-shadow: inset 0 3px 0 #fff, 0 calc(var(--logo) * .15) 0 var(--key-side), 0 calc(var(--logo) * .19) 0 var(--key-low), 0 24px 20px rgb(2 9 13 / .55); line-height: calc(var(--logo) * 1.05); }
+h1 span:nth-child(5) { background: var(--next-face); box-shadow: inset 0 3px 0 #fff8dc, 0 calc(var(--logo) * .15) 0 var(--next-side), 0 calc(var(--logo) * .19) 0 var(--next-low), 0 0 46px rgb(255 214 90 / .6); }
+h1 span:nth-child(6) { background: var(--bad-face); box-shadow: inset 0 3px 0 #ffc9bc, 0 calc(var(--logo) * .15) 0 var(--bad-side), 0 calc(var(--logo) * .19) 0 var(--bad-low), 0 0 40px rgb(255 107 87 / .5); }
+.tagline { margin: 28px 0 0; font-size: calc(21px * var(--scale)); text-shadow: var(--lift); }
+.menu :deep(.hint) { text-align: left; }
+@media (max-height: 740px) { .home { --logo: 60px; } main { gap: 18px; } .tagline { margin-top: 20px; } }
+@media (max-width: 900px) {
+  .scrim { background: linear-gradient(rgb(6 18 25 / .35), rgb(6 18 25 / .1) 30%, rgb(6 18 25 / .72) 62%); }
+  .home { --logo: min(64px, 12.4vw); justify-content: flex-start; }
+  main { gap: 14px; margin: 0 auto; }
+  h1 { justify-content: center; padding-top: 10px; }
+  .tagline { margin-top: 20px; text-align: center; }
+  .cast { width: min(100%, 46vh); margin: 0 auto; }
+  .menu :deep(.hint) { text-align: center; }
 }
 </style>

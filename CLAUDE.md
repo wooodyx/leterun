@@ -43,12 +43,12 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 
 - Una partida se juega en el bioma elegido en `Biomes.vue`: los 3 primeros son de una ronda y los demás repiten el bioma 2 o 3 rondas, con un mapa
   nuevo en cada una (`ADVENTURE.rounds`). `run.biomes` tiene un bioma por ronda y `run.zone` es la ronda actual ("zona" en el código); `biomeOf(run)`
-  elige nombre, paisaje, enemigo y boss: `zonas/zona-N.svg`, `boss-N`, `boss-N-circulo` y `enemigo-zona-N` con N = bioma + 1.
+  elige nombre, paisaje y boss: `biomas/N.svg` y `luchadores/boss-N.svg` con N = bioma + 1. Enemigo común y minijefe son iguales en todos.
 - Forma del mapa: `ADVENTURE.shapes` y `SHAPES` en `map.js`. Con varias rondas, todos son cortos (`routeShape`) y solo el último tiene boss: los
   demás terminan en minijefe o camino normal (`atExit`, `onward()`).
 - La dificultad y la experiencia dependen de la ronda; en partidas de una sola (`isSolo`), del bioma.
-- Héroes (`HEROES` en `balance.js`, aspecto en `HERO_LOOK` de `icons.js`): vidas, huecos y un poder que se recarga en cada combate y ocupa el primer
-  bolsillo del cinturón. En las escenas, `asHero` reemplaza al jugador amarillo, así que un dibujo nuevo debe usar sus mismos dos círculos.
+- Héroes (`HEROES` en `balance.js`, dibujos `luchadores/<héroe>-ok|feliz|mal.svg`; `-duerme` se deriva en `icons.js`): vidas, huecos y un poder que se recarga en
+  cada combate y ocupa el primer bolsillo del cinturón.
 - Bloques de color (`domain/blocks.js`): fondo, tinta y palabra son tres colores distintos; se escribe la palabra. Salen en batallas sencillas y arduas
   (`addBlocks`) y en su propio nodo (`Wall.vue`, que no quita vidas).
 - Poderes del boss (`ADVENTURE.boss`, lógica en `Battle.vue`): tinta, embestida, muro y modo disparos, solo en Aventura. Avisan antes de lanzarse y los anula un escudo,
@@ -82,18 +82,27 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
 
 ### Diseño
 
-- El rediseño se aplica por fases desde `public/leterun-diseno/` (local, `/public` está ignorado por Git): empezar por su `LEEME.md`.
-  Está aplicado en todas las pantallas; los textos de los eventos del diseño son ejemplos y se conservan los del juego.
-- `ZoneScene` dibuja el paisaje de la zona y, encima, una escena de `src/assets/svg/escenas/` (tienda, noche, eventos, avisos, finales).
-  La marca `<!--enemigo-->` o `<!--boss-->` de una escena se reemplaza por el personaje de esa zona.
+- Para limpiar o revisar una pantalla, la skill `unslop-ui` (`.claude/skills/`); su `leterun.md` dice qué es parte del juego y no se toca.
+- El diseño vigente es el v2, en `public/leterun-disenov2/leterun-diseno/` (local, `/public` está ignorado por Git): empezar por su `LEEME.md` y comparar con
+  `capturas/`. Los dibujos anteriores quedaron en `public/svg-v1/`. Está aplicado en todas las pantallas; si algo contradice la lógica del juego, manda el código.
+- Toda pantalla es una columna sobre un paisaje: clase `.page` (pantalla entera) o `.act` (dentro de Aventura, bajo la barra) con `Landscape` como primer hijo
+  (`zone`, `dim` 0..1). Menús y Carrera usan un bioma fijo (Cómo jugar 6, Ajustes 7, Carrera 3).
+- La batalla es un duelo (`Duel.vue`), pero la lógica de `Battle.vue` no cambió: `mine` baja la vida del enemigo y `foe` carga su ataque. `FoePanel` se dibuja
+  en la barra superior con `Teleport` a `#foe-panel`. Los golpes se repiten alternando dos animaciones iguales (`hop0`/`hop1`) y solo mueven `transform` y `opacity`.
+- Dibujos en `src/assets/svg/`, cargados en `icons.js`: `luchadores/` (`Fighter`; `fighterOf(tipo, zona)` da el nombre del contrincante), `biomas/` (`Landscape` y
+  `BiomeView`, en capas `<!--capa nombre-->`) y `cuadros/` (`Picture`: victoria, tienda, pausa...). `cast()` pone a los personajes en las marcas
+  `<!--heroe feliz-->`, `<!--enemigo-->`, `<!--boss-->`, `<!--corredor N-->`: no quitarlas. Los degradados llevan id: pasarlos siempre por `uniq()`.
+- Las partes que se mueven (`.capa`, `.ojos`, `.llama`, `.pa`...) se animan en `style.css` bajo `.alive`. Las de los paisajes van quietas a propósito, para no
+  repintar el fondo al escribir.
+- `OptionCard` tiene un `look` por tipo de opción: `card`, `tall`, `relic`, `hero`, `biome`, `row`, `main` y `next`.
+- Mapa (`RunMap.vue`): el mismo recorrido a lo ancho, o de abajo arriba en móvil (`WIDE` y `TALL`). La última fila es el boss, salvo si hay salida.
 - Ajustes (`settings.js`) pone las clases `text-*` y `motion-*` en `<html>`. Los tamaños de texto se multiplican por `var(--scale)`, y
   `motion-less` quita todas las animaciones: no usar `prefers-reduced-motion` en los componentes.
 - Mochila (`Backpack.vue`): Alt sola (`useAlt`) o el botón de la barra la abren y cierran en toda la partida (`bag()` en `Adventure.vue`), con el nodo detenido como en
   pausa. Tab es para elegir ayuda en batalla.
 - Pausa (Esc, solo en Aventura) se monta encima del nodo sin desmontarlo: `Battle` y `Timed` reciben `paused`. Solo escucha el último `KeyCatcher`
   montado y `useEscape` llama solo a la última pantalla abierta. Idioma y ritmo cambiados en pausa valen desde el próximo nodo.
-- Colores y medidas en `src/tokens.css`; los componentes llevan estilos `scoped`. Los SVG están en `src/assets/svg/` y se usan con `Icon`, `Ball` y `ZoneScene` (`src/icons.js` asocia ids del juego con archivos).
-- La marca `<!--boss-->` de `zonas/*.svg` es donde `ZoneScene` coloca al boss, detrás de la loma: no quitarla.
+- Colores y medidas en `src/tokens.css`; los componentes llevan estilos `scoped`. `src/icons.js` asocia ids del juego con archivos de `iconos/` (`Icon`).
 
 ### Textos
 

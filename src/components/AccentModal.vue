@@ -121,7 +121,7 @@ const status = computed(() => {
 
 <style scoped>
 .veil { position: fixed; inset: 0; z-index: 5; display: flex; padding: 16px; overflow-y: auto; background: rgb(6 18 22 / .72); }
-.modal { width: 100%; max-width: 760px; margin: auto; padding: 26px 28px 28px; border: 2px solid var(--line); border-radius: 24px; background: var(--bg); box-shadow: 0 10px 0 var(--panel-edge), 0 26px 50px rgb(0 0 0 / .5); line-height: 1.4; text-align: center; }
+.modal { width: 100%; max-width: 760px; margin: auto; padding: 26px 28px 28px; border-radius: 24px; background: var(--panel-face); box-shadow: var(--panel-shadow); line-height: 1.4; text-align: center; }
 h1 { margin: 0; font-size: 28px; line-height: 1.2; }
 p { margin: 4px 0 0; color: var(--dim); font-size: calc(17px * var(--scale)); }
 .board { margin-top: 20px; text-align: left; }

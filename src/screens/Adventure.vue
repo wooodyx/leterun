@@ -32,8 +32,7 @@ const run = ref(upgrade(props.saved) || create())
 provide('hero', computed(() => run.value.hero))
 /* stage.kind: hero · route (biomas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
 const stage = reactive({ kind: props.saved ? 'map' : 'hero', n: 0, data: null })
-const badge = ref(null) // etiqueta de la barra: la pone la batalla en curso
-const show = (kind, data = null) => { badge.value = null; Object.assign(stage, { kind, data, n: stage.n + 1 }) }
+const show = (kind, data = null) => Object.assign(stage, { kind, data, n: stage.n + 1 })
 
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
@@ -88,7 +87,7 @@ const onward = (relic) => {
   if (!atExit(run.value)) return go(toMap)
   const xp = xpOf(run.value), text = `${t('roundDone', { n: run.value.zone + 1, total: run.value.biomes.length })} ${t('xpUp', { n: xp })}`
   play('completo')
-  note({ art: 'zona', look: 'mix', title: t('roundClear'), text }, () => { nextZone(run.value); go(() => zoneWon(xp, true)) })
+  note({ art: 'ronda', look: 'win', foe: relic ? 'mini' : 'battle', title: t('roundClear'), text }, () => { nextZone(run.value); go(() => zoneWon(xp, true)) })
 }
 /* gana monedas y suena: todo lo que da dinero salvo el boss, que ya tiene el sonido de mapa completado */
 const gain = (coins) => {
@@ -100,7 +99,7 @@ const battleDone = ({ won, errors }) => {
   const r = run.value, { kind, duel } = stage.data
   if (!won) {
     play('perdiste')
-    const lost = { art: 'derrota', look: 'lost', title: t('lost'), life: true, foe: kind }
+    const lost = { art: 'derrota', look: 'fall', title: t('lost'), life: true, foe: kind }
     if (duel) return note({ ...lost, text: t('lostSafe') }, toMap)
     r.lives--
     if (r.lives <= 0) return end(false)
@@ -113,13 +112,13 @@ const battleDone = ({ won, errors }) => {
     heal(r)
     play('completo')
     const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: xpOf(r) }), perfect].filter(Boolean).join(' ')
-    return note({ art: 'zona', look: 'mix', title: t('zoneClear'), text, life: true, coins }, afterBoss)
+    return note({ art: 'ronda', look: 'win', foe: kind, title: t('zoneClear'), text, life: true, coins }, afterBoss)
   }
   note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, () => onward(kind === 'mini' || duel))
 }
 const timedDone = ({ words, letters }) => {
   const coins = gain(Math.floor(letters / A.lettersPerCoin))
-  note({ art: 'tiempo', look: 'mix', title: t('timeUp'), text: t('timedD', { n: words }), coins }, toMap)
+  note({ art: 'practica-4', look: 'mix', title: t('timeUp'), text: t('timedD', { n: words }), coins }, toMap)
 }
 
 const wallDone = ({ broken }) => {
@@ -177,6 +176,11 @@ const board = computed(() => {
   }
 })
 const choose = id => board.value.options.find(o => o.id === id)?.run()
+/* centro de la barra: los retos llevan ahí su nombre */
+const place = computed(() => {
+  const title = t('zones')[biomeOf(run.value)], sub = isSolo(run.value) ? t('oneRound') : t('zone', { n: run.value.zone + 1, total: run.value.biomes.length })
+  return ['timed', 'blocks'].includes(stage.kind) ? { title: t(`n_${stage.kind}`), sub: title } : { title, sub }
+})
 const relics = computed(() => run.value.relics.map(id => ({ id, name: t(`r_${id}`), desc: t(`r_${id}_d`) })))
 const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista' }
 const art = computed(() => ART[stage.kind === 'event' ? stage.data.kind : stage.kind])
@@ -217,14 +221,12 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   <Biomes v-else-if="stage.kind === 'route'" @pick="begin" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :inert="!!over">
-      <TopBar :title="t('zones')[biomeOf(run)]" :sub="isSolo(run) ? t('oneRound') : t('zone', { n: run.zone + 1, total: run.biomes.length })" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">
-        <span v-if="badge" class="badge" :class="{ boss: badge.boss }">{{ badge.text }}
-          <span v-if="badge.total" class="pips" role="img" :aria-label="t('wordOf', { n: badge.at + 1, total: badge.total })"><i v-for="n in badge.total" :key="n" :class="{ done: n <= badge.at, now: n === badge.at + 1 }" /></span>
-        </span>
+      <TopBar :hero="run.hero" :title="place.title" :sub="place.sub" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">
+        <template v-if="stage.kind === 'battle'" #default><div id="foe-panel" /></template>
       </TopBar>
-      <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :blocks="stage.data.blocks" :powers="stage.data.powers" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @badge="badge = $event" @done="onBattle" />
+      <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :blocks="stage.data.blocks" :powers="stage.data.powers" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @done="onBattle" />
       <RunMap v-else-if="stage.kind === 'map'" :run="run" @enter="open" />
-      <template v-else-if="stage.kind === 'relic'"><RunMap :run="run" still /><RelicModal :key="stage.n" :board="board" @pick="choose" @pause="pause" /></template>
+      <RelicModal v-else-if="stage.kind === 'relic'" :key="stage.n" :board="board" :run="run" @pick="choose" @pause="pause" />
       <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
       <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="onWall" />
       <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />
@@ -239,13 +241,6 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
 </template>
 
 <style scoped>
-.adventure { display: flex; flex-direction: column; min-height: 100vh; }
+.adventure { position: relative; overflow-x: clip; display: flex; flex-direction: column; min-height: 100vh; }
 .over { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: var(--bg); }
-.badge { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--panel); font-size: var(--text-s); font-weight: 650; }
-.badge.boss { color: var(--c1); }
-.pips { display: flex; gap: 5px; }
-.pips i { width: 16px; height: 16px; border-radius: 4px; background: var(--line); }
-.pips .done { background: var(--accent); }
-.pips .now { background: var(--key); }
-@media (max-width: 600px) { .badge { order: 1; min-height: 30px; } .pips i { width: 12px; height: 12px; } }
 </style>

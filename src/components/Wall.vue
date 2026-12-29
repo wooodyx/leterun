@@ -1,6 +1,6 @@
 <script setup>
 /* Muro de colores: caen bloques y se rompen escribiendo su palabra. Los que tocan el suelo se pierden, sin más castigo. */
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
 import { biomeOf, fallFor } from '../domain/run.js'
@@ -8,8 +8,10 @@ import { createTyper } from '../engine/typing.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
 import ColorBlock from './ColorBlock.vue'
+import Fighter from './Fighter.vue'
+import Icon from './Icon.vue'
 import KeyCatcher from './KeyCatcher.vue'
-import ZoneScene from './ZoneScene.vue'
+import Landscape from './Landscape.vue'
 
 const props = defineProps({ run: { type: Object, required: true }, paused: Boolean })
 const emit = defineEmits(['done'])
@@ -56,41 +58,42 @@ useFrame((now, dt) => {
   setTimeout(() => emit('done', { broken: st.broken }), 500)
 })
 const coins = computed(() => st.broken * W.coin)
+/* el héroe se pone debajo del bloque que se escribe */
+const xOf = lane => (lane + 0.5) * 100 / LANES.length
+const heroX = ref(50)
+watch(() => typer.active()?.lane, (lane) => { if (lane != null) heroX.value = xOf(lane) })
 </script>
 
 <template>
-  <div class="wall">
+  <div class="act">
     <KeyCatcher tab @char="onChar" @release="release" />
+    <Landscape :zone="biomeOf(run) + 1" :dim=".28" />
     <section class="air">
-      <ZoneScene :zone="biomeOf(run) + 1" dim />
+      <div class="ground" />
+      <div class="me" :style="{ left: `${heroX}%` }"><Fighter :name="`${run.hero}-${st.over ? 'feliz' : 'ok'}`" /></div>
       <div class="fall">
-        <div v-for="w in typer.st.words" :key="w.id" class="spot" :style="{ left: `${(w.lane + 0.5) * 100 / LANES.length}%`, top: `${w.y * 100}%`, transform: `translate(-50%, ${-w.y * 100}%)` }">
+        <div v-for="w in typer.st.words" :key="w.id" class="spot" :style="{ left: `${xOf(w.lane)}%`, top: `${w.y * 100}%`, transform: `translate(-50%, ${-w.y * 100}%)` }">
           <ColorBlock :text="w.text" :bg="w.bg" :ink="w.ink" :pos="w.id === typer.st.activeId ? typer.st.pos : -1" :bad="bad" :shake="w.id === typer.st.activeId ? typer.st.shake - w.born : 0" />
         </div>
       </div>
     </section>
-    <footer>
+    <footer class="hud score">
       <div class="tally" role="img" :aria-label="`${st.broken} ${t('wallHit')}, ${W.count - st.out} ${t('wallLeft')}`">
         <i v-for="n in W.count" :key="n" :class="{ hit: n <= st.broken, lost: n > W.count - st.gone }" />
       </div>
       <p>{{ t(st.started ? 'wallTip' : 'wallStart') }}</p>
-      <b class="gold">+{{ coins }} <small>{{ t('coinsUnit') }}</small></b>
+      <b class="gold"><Icon name="coins" :size="24" />+{{ coins }}</b>
     </footer>
   </div>
 </template>
 
 <style scoped>
-.wall { flex: 1; display: flex; flex-direction: column; }
-.air { position: relative; flex: 1; min-height: 340px; border-bottom: 10px solid var(--c1); }
-.fall { position: absolute; inset: 14px 32px 12px; font-size: clamp(24px, 3vw, 40px); }
+.air { flex: 1; min-height: 340px; }
+.ground { position: absolute; inset: auto -24px -6px; height: 14px; background: linear-gradient(#ff9a84, #e23f2c); box-shadow: 0 0 34px var(--c1); }
+.me { position: absolute; bottom: 2px; height: clamp(90px, 18vh, 150px); transform: translateX(-50%); transition: left .14s; }
+.fall { position: absolute; inset: 0 0 10px; font-size: clamp(24px, 2.8vw, 38px); }
 .spot { position: absolute; }
-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; padding: 20px 32px 24px; line-height: 1.4; }
-p { flex: 1; margin: 0; font-size: calc(18px * var(--scale)); text-align: center; }
-.tally { display: grid; grid-template-columns: repeat(6, 24px); gap: 6px; }
-.tally i { height: 18px; border-radius: 5px; background: var(--line); }
-.tally .hit { background: var(--accent); box-shadow: 0 3px 0 var(--accent-edge); }
-.tally .lost { background: none; box-shadow: inset 0 0 0 2px var(--c1); }
-.gold { min-width: 150px; color: var(--accent); font: 700 32px/1.1 var(--mono); text-align: right; }
-.gold small { color: var(--ink); font: 400 var(--text-s) var(--ui); }
-@media (max-width: 600px) { .fall { inset: 10px 4px; font-size: 18px; } footer { padding: 14px 16px 18px; } p { order: 3; flex: 1 0 100%; font-size: var(--text-m); } .tally { grid-template-columns: repeat(6, 18px); } .tally i { height: 14px; } .gold { min-width: 0; font-size: 26px; } html[data-keys] .air { flex: none; min-height: 140px; height: calc(var(--seen) - 190px); } }
+.tally { grid-template-columns: repeat(6, 22px); }
+.gold { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+@media (max-width: 600px) { .fall { font-size: 18px; } .tally { grid-template-columns: repeat(6, 16px); } html[data-keys] .air { flex: none; min-height: 140px; height: calc(var(--seen) - 190px); } }
 </style>

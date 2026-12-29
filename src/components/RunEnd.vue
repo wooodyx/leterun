@@ -6,7 +6,8 @@ import { progress, settings } from '../settings.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
 import KeyTitle from './KeyTitle.vue'
-import ZoneScene from './ZoneScene.vue'
+import Landscape from './Landscape.vue'
+import Picture from './Picture.vue'
 
 const props = defineProps({ data: { type: Object, required: true } })
 const emit = defineEmits(['again', 'home'])
@@ -19,32 +20,30 @@ const stats = computed(() => [
 ])
 const word = (es, en) => (settings.lang === 'es' ? es : en)
 const options = computed(() => [
-  { id: 'again', icon: 'adventure', title: t('again'), desc: t('againD'), word: word('otra', 'again'), look: 'row' },
-  { id: 'home', icon: 'volver', title: t('home'), desc: t('homeD'), word: word('casa', 'home'), look: 'row' },
+  { id: 'again', icon: 'adventure', title: t('again'), desc: t('againD'), word: word('otra', 'again') },
+  { id: 'home', icon: 'volver', title: t('home'), desc: t('homeD'), word: word('casa', 'home') },
 ])
 </script>
 
 <template>
-  <section class="end">
-    <div class="view"><ZoneScene :zone="data.biome + 1" :art="data.won ? 'fin-victoria' : 'fin-derrota'" :dim="!data.won" :focus="data.won ? 740 : 640" /></div>
-    <main>
-      <KeyTitle :text="t(data.won ? 'win' : 'over')" :look="data.won ? 'mix' : 'lost'" :max="88" />
-      <p>{{ t(!data.won ? 'overD' : data.zones > 1 ? 'winD' : 'winOne', { zone: place, n: data.zones }) }}</p>
-      <dl><div v-for="s in stats" :key="s.name"><dd>{{ s.n }}</dd><dt>{{ s.name }}</dt></div></dl>
-      <ChoiceBoard :options="options" :hint="false" @pick="emit($event)" />
-    </main>
+  <section class="page">
+    <Landscape :zone="data.biome + 1" :dim="data.won ? .2 : .5" />
+    <div class="scene"><Picture :name="data.won ? 'final' : 'sin-vidas'" :foe="`boss-${data.biome + 1}`" preserveAspectRatio="xMidYMax meet" /></div>
+    <KeyTitle :text="t(data.won ? 'win' : 'over')" :look="data.won ? 'win' : 'fall'" :max="84" />
+    <p>{{ t(!data.won ? 'overD' : data.zones > 1 ? 'winD' : 'winOne', { zone: place, n: data.zones }) }}</p>
+    <dl><div v-for="s in stats" :key="s.name"><dd>{{ s.n }}</dd><dt>{{ s.name }}</dt></div></dl>
+    <ChoiceBoard class="ways" :options="options" :hint="false" @pick="emit($event)" />
   </section>
 </template>
 
 <style scoped>
-.end { display: flex; flex-direction: column; min-height: 100vh; line-height: 1.4; }
-.view { position: relative; height: clamp(230px, 100vh - 340px, 700px); }
-main { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 16px; width: 100%; max-width: 1080px; max-height: 410px; margin: -70px auto 0; padding: 0 32px 28px; }
-p { margin: 0; font-size: calc(20px * var(--scale)); text-align: center; }
-dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 48px; margin: 0; text-align: center; }
-dl div { display: flex; flex-direction: column; min-width: 180px; }
-dd { margin: 0; font: 700 48px/1.1 var(--mono); }
-dt { color: var(--dim); font-size: calc(17px * var(--scale)); }
-@media (max-height: 740px) { dd { font-size: 34px; } main { gap: 10px; padding-bottom: 16px; } }
-@media (max-width: 600px) { .view { height: 300px; } main { max-height: none; margin-top: -30px; padding: 0 16px 24px; } dl div { min-width: 130px; } dd { font-size: 36px; } }
+p { margin: 8px 0 0; font-size: calc(21px * var(--scale)); text-align: center; text-shadow: var(--lift); }
+dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; margin: 0; text-align: center; }
+dl div { display: flex; flex-direction: column; min-width: 180px; padding: 12px 22px 16px; border-radius: 20px; background: var(--panel-face); box-shadow: var(--panel-shadow); }
+dd { margin: 0; font: 700 42px/1.1 var(--mono); }
+dt { color: var(--soft); font-size: calc(17px * var(--scale)); }
+.ways { margin-top: 8px; }
+.ways :deep(.option) { max-width: 480px; }
+@media (max-height: 740px) { dd { font-size: 30px; } dl div { padding: 8px 20px 12px; } }
+@media (max-width: 600px) { dl { gap: 14px; } dl div { flex: 1 1 40%; min-width: 0; padding: 10px 12px 12px; } dd { font-size: 28px; } dt { font-size: var(--text-s); } }
 </style>

@@ -80,6 +80,39 @@
   --key-gap: calc(var(--key-w) * 0.11);
   --key-depth: calc(var(--key-w) * 0.11);
 
+  /* Volumen. -side y -low: los dos cantos de una pieza, de arriba abajo */
+  --soft: #c4dadb;
+  --key-face: linear-gradient(#fffdf6, #e6dec6);
+  --key-side: #a39a7c;
+  --key-low: #6e6750;
+  --next-face: linear-gradient(#ffeda6, #ffc83a);
+  --next-side: #c0861c;
+  --next-low: #7e530c;
+  --bad-face: linear-gradient(#ff9a84, #f0523e);
+  --bad-side: #a8301f;
+  --bad-low: #661810;
+  --down-face: linear-gradient(#0e262e, #16343d);
+  --hud-face: linear-gradient(rgb(29 70 80 / .94), rgb(12 34 41 / .94));
+  --hud-shadow: inset 0 2px 0 #4f8590, 0 5px 0 #071920, 0 14px 16px rgb(2 9 13 / .4);
+  --panel-face: linear-gradient(rgb(36 78 90 / .96), rgb(13 36 44 / .97));
+  --panel-shadow: inset 0 3px 0 #5c95a0, 0 10px 0 #071920, 0 26px 26px rgb(2 9 13 / .5);
+  /* opción que se está escribiendo */
+  --on-face: linear-gradient(#2c6470, #143a45);
+  --on-shadow: inset 0 3px 0 #6fa6b0, 0 0 0 4px var(--accent), 0 12px 0 #a8701a, 0 0 60px rgb(255 214 90 / .35);
+  /* botón oscuro */
+  --dark-face: linear-gradient(#2f5660, #1a3a44);
+  --dark-shadow: inset 0 2px 0 #5c95a0, 0 7px 0 #0a1d24;
+  /* texto suelto sobre un paisaje */
+  --lift: 0 2px 6px #061219;
+  --lift-title: 0 3px 0 #061219, 0 6px 14px #061219;
+  --tray-face: linear-gradient(rgb(38 80 92 / .95), rgb(14 38 46 / .96) 60%, rgb(9 26 32 / .97));
+  --tray-shadow: inset 0 3px 0 #5c95a0, inset 0 -5px 0 #071920, 0 12px 0 #06151a, 0 30px 34px rgb(2 9 13 / .6);
+  --button-face: linear-gradient(#ffe58a, #f2b02e);
+  --button-shadow: inset 0 3px 0 #fff6cf, 0 7px 0 #a8701a, 0 10px 0 #6b430c, 0 18px 18px rgb(2 9 13 / .4);
+  --bar-life: linear-gradient(#ff9a84, #e23f2c);
+  --bar-attack: linear-gradient(#ffe58a, #f29a2e);
+  --bar-empty: #07171d;
+
   /* Movimiento */
   --t-key: 80ms;
   --t-move: 200ms;
@@ -92,4 +125,4 @@
 .text-big { --scale: 1.15; }
 .text-huge { --scale: 1.3; }
 .motion-less { --t-key: 0ms; --t-move: 0ms; --t-shake: 0ms; --t-pop: 0ms; }
-.motion-less *, .motion-less *::after { animation: none !important; transition: none !important; }
+.motion-less *, .motion-less *::before, .motion-less *::after { animation: none !important; transition: none !important; }

@@ -1,22 +1,26 @@
 <script setup>
+/* Duelo: lo que se escribe (mine) le baja la vida al enemigo, y su avance (foe) carga su ataque. Quien termina primero gana.
+   El panel del enemigo se dibuja en la barra superior, en #foe-panel */
 import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE, HELPERS, HEROES } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
 import { biomeOf, has, slotsOf, spendHelper } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { useFrame } from '../engine/useFrame.js'
+import { fighterOf } from '../icons.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
-import Ball from './Ball.vue'
 import BossWarning from './BossWarning.vue'
 import ColorBlock from './ColorBlock.vue'
 import Combo from './Combo.vue'
+import Duel from './Duel.vue'
+import FoePanel from './FoePanel.vue'
 import HelperCard from './HelperCard.vue'
 import KeyCatcher from './KeyCatcher.vue'
 import KeyWord from './KeyWord.vue'
-import Lane from './Lane.vue'
+import KeyTitle from './KeyTitle.vue'
+import Landscape from './Landscape.vue'
 import Shooter from './Shooter.vue'
-import ZoneScene from './ZoneScene.vue'
 
 const props = defineProps({
   run: { type: Object, required: true }, tokens: { type: Array, required: true }, enemy: { type: Object, required: true },
@@ -24,7 +28,7 @@ const props = defineProps({
   powers: { type: Array, default: () => [] }, // los del boss, en orden
   kind: { type: String, required: true }, strict: Boolean, paused: Boolean,
 })
-const emit = defineEmits(['done', 'badge'])
+const emit = defineEmits(['done'])
 const boss = props.kind === 'boss', mini = props.kind === 'mini'
 
 const hero = HEROES[props.run.hero]
@@ -32,6 +36,7 @@ const hero = HEROES[props.run.hero]
 const tokens = reactive([...props.tokens]), blocks = reactive({ ...props.blocks })
 const total = props.tokens.reduce((n, w) => n + w.length, 0)
 const st = reactive({ index: 0, typed: 0, foe: 0, started: false, wait: props.enemy.delay, ice: 0, shield: 0, guard: 0, charges: hero.uses, cast: 0, warn: 0, ink: 0, rush: 0, shots: false, combo: 0, hits: 0, hitMs: 0, over: false, won: false })
+const fx = reactive({ hits: 0, words: 0, damage: 0, errors: 0 }) // golpes que se ven en el duelo
 const bad = ref(null) // último error, mientras siga pendiente la letra: { typed, need, by }
 let pardon = has(props.run, 'pardon')
 const walled = i => !!blocks[i]?.wall
@@ -63,7 +68,7 @@ const typer = createTyper({
     props.run.words++
     goodWord()
     born.value = typer.st.shake
-    if (!walled(st.index)) st.typed += w.text.length
+    if (!walled(st.index)) { st.typed += w.text.length; fx.words++; fx.damage = w.text.length }
     st.index++
     typer.setWords(word(st.index))
     if (st.index >= tokens.length) finish(true)
@@ -74,6 +79,7 @@ const typer = createTyper({
     if (st.shield) { st.shield--; bad.value.by = 'missShield'; return true }
     props.run.errors++
     breakCombo()
+    fx.errors++
     if (st.started) st.foe += ADVENTURE.errorPush
     return false
   },
@@ -85,7 +91,9 @@ const onChar = (c) => {
   const before = typer.st.shake
   bad.value = { typed: c, need: tokens[st.index][typer.st.pos], by: '' }
   typer.type(c)
-  if (typer.st.shake === before) bad.value = null
+  if (typer.st.shake !== before) return
+  bad.value = null
+  fx.hits++
 }
 
 /* el cinturón: primero el poder del héroe, que se recarga en cada combate, y luego las ayudas */
@@ -105,13 +113,14 @@ const useHelper = () => {
   if (id === hero.power) st.charges--
   else spendHelper(props.run, id)
   switch (id) {
-    case 'dash': typer.fill(hero.fill); break
+    case 'dash': typer.fill(hero.fill); fx.hits++; break
     case 'mist': st.foe = Math.max(0, st.foe - hero.back); break
     case 'guard': st.guard = hero.ms; break
-    case 'letter': typer.fill(HELPERS.letter.fill); break
+    case 'letter': typer.fill(HELPERS.letter.fill); fx.hits++; break
     case 'skip': {
       const rest = typer.st.words[0].text.length - typer.st.pos
       typer.fill(boss ? Math.ceil(rest / 2) : rest)
+      fx.hits++
       break
     }
     case 'shield': st.shield++; break
@@ -125,7 +134,12 @@ let shown = 0
 const cast = () => {
   const id = props.powers[st.cast++]
   /* no se anula: el escudo, si hay, para el primer golpe */
-  if (id === 'shots') { st.shots = true; bad.value = null; return }
+  if (id === 'shots') {
+    st.shots = true
+    bad.value = null
+    Object.assign(fx, { hits: 0, words: 0, errors: 0 }) // al volver, el duelo no repite el último golpe
+    return
+  }
   const blocked = st.shield > 0 || st.guard > 0 || st.ice > 0
   result.value = { id, blocked }
   shown = 1600
@@ -189,10 +203,10 @@ const current = computed(() => {
 })
 const mine = computed(() => Math.min(1, (st.typed + (walled(st.index) ? 0 : typer.st.pos)) / total))
 const foe = computed(() => Math.min(1, st.foe / total))
-const face = computed(() => { if (!st.over) return 'ok'; return st.won ? 'feliz' : 'mal' })
+const end = computed(() => { if (!st.over) return ''; return st.won ? 'won' : 'lost' })
 const zone = biomeOf(props.run) + 1
-const foeChar = boss ? `boss-${zone}-circulo` : mini ? 'minijefe' : `enemigo-zona-${zone}`
-const foeName = computed(() => t(boss ? 'n_boss' : mini ? 'n_mini' : 'enemy'))
+const fighter = fighterOf(props.kind, zone)
+const foeName = computed(() => (boss ? t('bosses')[zone - 1] : t(mini ? 'n_mini' : 'enemy')))
 
 /* la ardua junta dos frases: se muestra solo la que se está escribiendo */
 const starts = [0, ...props.tokens.flatMap((w, i) => (props.kind === 'hard' && w.endsWith('.') && i < props.tokens.length - 1 ? [i + 1] : []))]
@@ -203,14 +217,14 @@ const phrase = computed(() => {
   const join = (from, to = count.value) => tokens.slice(from, to).filter((_, i) => !blocks[from + i]).join(sep) // los bloques no son parte de la frase
   return { n, before: join(starts[n], at), now: blocks[at] ? '' : st.ink > 0 ? current.value.text.replace(/./gu, (c, i) => (i > current.value.pos ? '•' : c)) : current.value.text, after: join(at + 1, starts[n + 1]) }
 })
-watch(() => {
+/* a la derecha del nombre del enemigo; el boss lleva ahí el combo */
+const label = computed(() => {
   switch (props.kind) {
-    case 'hard': return { text: t('phraseOf', { n: phrase.value.n + 1, total: starts.length }) }
-    case 'mini': return { text: t('n_mini'), at: st.index, total: count.value }
-    case 'boss': return { text: t('n_boss'), boss: true }
-    default: return null
+    case 'hard': return t('phraseOf', { n: phrase.value.n + 1, total: starts.length })
+    case 'mini': return t('wordOf', { n: current.value.i + 1, total: count.value })
+    default: return t('zones')[zone - 1]
   }
-}, b => emit('badge', b), { immediate: true })
+})
 
 /* el escudo lanzado sale de las ayudas; se sigue mostrando mientras protege */
 let shieldSlot = 0
@@ -229,7 +243,7 @@ const secs = ms => Math.max(0, ms / 1000).toFixed(1).replace('.', settings.lang 
 const quote = c => (/[\p{L}\p{N}]/u.test(c) ? c : `"${c}"`)
 /* aviso bajo la palabra: { a: en negrita, b, tone } */
 const status = computed(() => {
-  if (st.over) return { a: t(st.won ? 'won' : 'lost'), tone: st.won ? 'good' : 'bad' }
+  if (st.over) return {} // lo dice el título en teclas
   if (bad.value) {
     const { typed, need, by } = bad.value
     if (props.strict && !by && !walled(st.index)) return { a: t('strictMiss'), tone: 'bad' }
@@ -252,70 +266,70 @@ const status = computed(() => {
 <template>
   <div class="battle">
     <KeyCatcher tab @char="onChar" @power="useHelper" @release="release" @cycle="cycle" />
-    <Shooter v-if="st.shots" :run="run" :char="foeChar" :mine="mine" :foe="foe" :shield="st.shield > 0" :combo="st.combo" :hits="st.hits" :combo-hit="st.hitMs > 0" :paused="paused" @hit="onHit" @down="onDown" @miss="onMiss" @done="shotsDone" />
-    <section v-show="!st.shots" class="stage">
-      <ZoneScene :zone="zone" :boss="boss" />
+    <Landscape :zone="zone" :errors="fx.errors" />
+    <Teleport defer to="#foe-panel">
+      <FoePanel :name="foeName" :life="1 - mine" :attack="foe"><Combo v-if="boss" :n="st.combo" :hit="st.hitMs > 0" /><span v-else>{{ label }}</span></FoePanel>
+    </Teleport>
+    <Shooter v-if="st.shots" :run="run" :foe="fighter" :shield="st.shield > 0" :hits="st.hits" :paused="paused" @hit="onHit" @down="onDown" @miss="onMiss" @done="shotsDone" />
+    <Duel v-show="!st.shots" :hero="run.hero" :foe="fighter" :attack="foe" v-bind="fx" :shield="st.shield > 0 || st.guard > 0" :frozen="st.ice > 0 && st.wait <= 0" :end="end">
       <BossWarning v-if="warning" v-bind="warning" />
-      <Combo v-if="boss" class="chain" :n="st.combo" :hit="st.hitMs > 0" />
-      <div class="ways">
-        <Lane :name="foeName" :p="foe" :color="1"><Ball :char="foeChar" :frozen="st.ice > 0 && st.wait <= 0" /></Lane>
-        <Lane :name="t('you')" :p="mine" me><Ball :face="face" :hero="run.hero" :shield="st.shield > 0 || st.guard > 0" /></Lane>
-      </div>
-    </section>
-    <div v-show="!st.shots" class="desk">
-      <div v-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake - born" /></div>
-      <KeyWord v-else :key="current.i" :text="current.text" :pos="current.pos" :bad="!!bad" :inked="st.ink > 0" :strict="strict" :shake="typer.st.shake - born" />
+    </Duel>
+    <div v-show="!st.shots" class="tray">
+      <KeyTitle v-if="end" class="result" :text="t(end)" :look="st.won ? 'win' : 'fall'" :max="68" :level="2" />
+      <div v-else-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake - born" /></div>
+      <KeyWord v-else :key="current.i" fx :text="current.text" :pos="current.pos" :bad="!!bad" :inked="st.ink > 0" :strict="strict" :shake="typer.st.shake - born" />
+      <p class="text" :class="{ small: strict }"><span class="past">{{ phrase.before }}</span>{{ phrase.before && sep }}<span class="now">{{ phrase.now }}</span>{{ phrase.after && sep }}{{ phrase.after }}</p>
       <!-- los segundos que corren no se anuncian: cambian diez veces por segundo -->
       <p class="note" :role="status.live ? undefined : 'status'"><b v-if="status.a" :class="status.tone">{{ status.a }}</b> {{ status.b }}</p>
-      <p class="text" :class="{ small: strict }"><span class="past">{{ phrase.before }}</span>{{ phrase.before && sep }}<span class="now">{{ phrase.now }}</span>{{ phrase.after && sep }}{{ phrase.after }}</p>
-      <div class="helpers">
-        <HelperCard v-bind="pocket" :desc="shortDesc(pocket.id)" hero />
-        <HelperCard v-for="(h, i) in slots" :id="h.id" :key="h.id || i" :uses="h.uses" :desc="h.id && shortDesc(h.id)" :selected="h.selected" :active="h.active" />
-        <p v-if="helper" class="fire"><b>{{ t('fireKey') }}:</b> {{ shortDesc(helper.id) }}</p>
-      </div>
+    </div>
+    <div v-show="!st.shots" class="hud belt">
+      <HelperCard v-bind="pocket" :desc="shortDesc(pocket.id)" hero />
+      <HelperCard v-for="(h, i) in slots" :id="h.id" :key="h.id || i" :uses="h.uses" :desc="h.id && shortDesc(h.id)" :selected="h.selected" :active="h.active" />
+      <p class="tips"><span><b>{{ t('fireKey') }}</b> {{ t('beltFire') }}</span><span><b class="tab">Tab</b> {{ t('beltTab') }}</span></p>
+      <p v-if="helper" class="fire"><b>{{ t('fireKey') }}:</b> {{ shortDesc(helper.id) }}</p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.battle { display: flex; flex: 1; flex-direction: column; }
-/* el paisaje cede o gana alto según la ventana, para que las ayudas queden a la vista */
-.stage { position: relative; flex: none; height: clamp(180px, 100vh - 480px, 440px); }
-.ways { position: absolute; right: 32px; bottom: 14px; left: 32px; display: grid; gap: 14px; }
-.desk { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; max-height: 480px; padding: 36px 32px 30px; line-height: 1.4; }
-.note { min-height: 26px; margin: 0; color: var(--dim); font-size: var(--text-m); text-align: center; }
+.battle { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px 26px; line-height: 1.4; }
+.battle > .duel, .battle > .shooter { width: 100%; }
+/* bandeja de la palabra */
+.tray { --key-max: 80px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(920px, 100%); padding: 18px 28px 12px; border-radius: 30px; background: var(--tray-face); box-shadow: var(--tray-shadow); }
+.wall, .result { display: grid; place-items: center; height: calc(var(--key-max) * var(--scale) * 1.4); }
+.wall { font-size: calc(var(--key-max) * .62 * var(--scale)); }
+.text { max-width: 940px; margin: 0; font-size: calc(23px * var(--scale)); line-height: 1.5; text-align: center; text-wrap: balance; }
+.text.small { font-size: var(--text-l); }
+.past { color: #8fb0b4; }
+.now { color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.note { min-height: 1.45em; margin: 0; color: var(--soft); font-size: calc(17px * var(--scale)); text-align: center; }
 .note b { color: var(--ink); font-weight: 650; }
-.note .bad { color: var(--bad); }
+.note .bad { color: #ffa898; }
 .note .cold { color: var(--ice); }
 .note .good { color: var(--accent); }
 .note .ok { color: var(--ok); }
-.chain { position: absolute; top: 16px; right: 32px; }
-.text { max-width: 1000px; margin: 0; font-size: var(--text-phrase); line-height: 1.6; text-align: center; text-wrap: balance; }
-.text.small { font-size: var(--text-l); }
-.past { color: var(--done); }
-.now { color: var(--accent); font-weight: 650; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
-/* cinturón: una correa cosida con un bolsillo por objeto */
-.helpers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; max-width: 1180px; padding: 8px; border-radius: 20px; background: var(--panel); box-shadow: inset 0 2px 0 var(--line), 0 7px 0 var(--panel-edge), 0 14px 18px rgb(0 0 0 / .3); }
-.wall { display: grid; place-items: center; height: calc(var(--key-max, 72px) * var(--scale) * 1.333); font-size: calc(var(--key-max, 72px) * .66 * var(--scale)); }
+/* cinturón */
+.belt { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; width: min(1060px, 100%); margin-top: 8px; padding: 7px; }
+.tips { flex: none; display: grid; gap: 2px; margin: 0; padding: 0 18px 0 10px; color: var(--soft); font-size: var(--text-s); }
+.tips b, .fire b { color: var(--accent); }
+.tips .tab { color: var(--ink); }
 .fire { display: none; }
-/* portátiles bajos: se aprieta el tablero para que el paisaje y el boss sigan a la vista */
+/* portátiles bajos: se aprieta todo para que el duelo siga a la vista */
 @media (min-width: 601px) and (max-height: 740px) {
-  .stage { height: clamp(180px, 100vh - 412px, 320px); }
-  .desk { --key-max: 60px; gap: 6px; padding: 18px 32px 14px; }
+  .battle { gap: 10px; padding-bottom: 18px; }
+  .tray { --key-max: 60px; gap: 6px; padding: 12px 28px 10px; }
 }
 @media (max-width: 960px) {
-  .helpers { gap: 2px; padding: 6px; }
-  .fire { display: block; flex: 1 0 100%; margin: 2px 0 0; color: var(--dim); font-size: var(--text-s); text-align: center; }
-  .fire b { color: var(--accent); }
+  .tips { display: none; }
+  .fire { display: block; flex: 1 0 100%; margin: 2px 0 4px; color: var(--soft); font-size: var(--text-s); text-align: center; }
 }
 @media (max-width: 600px) {
-  .stage { height: clamp(150px, 100vh - 540px, 306px); }
-  .chain { top: 8px; right: 8px; }
-  .ways { right: 16px; bottom: 10px; left: 16px; gap: 8px; }
-  .desk { max-height: none; padding: 34px 16px 24px; }
-  .text { font-size: var(--text-l); }
-  .wall { --key-max: 52px; }
-  html[data-keys] .stage { height: clamp(94px, var(--seen) - 290px, 134px); }
-  html[data-keys] .desk { justify-content: flex-start; padding-top: clamp(4px, var(--seen) - 330px, 18px); }
+  .battle { padding: 0 14px 20px; gap: 12px; }
+  .tray { --key-max: 46px; gap: 8px; padding: 14px 10px 14px; border-radius: 24px; }
+  .text, .text.small { font-size: var(--text-l); line-height: 1.4; }
+  /* siempre dos líneas: si cambiara de alto, movería la palabra */
+  .note { min-height: 2.8em; font-size: var(--text-s); }
+  html[data-keys] .battle { justify-content: flex-start; gap: 8px; }
+  html[data-keys] .tray { padding: 8px 10px 10px; gap: 4px; }
 }
 </style>

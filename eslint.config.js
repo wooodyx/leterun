@@ -27,7 +27,7 @@ const preferSwitch = {
 }
 
 export default [
-  { ignores: ['dist', 'node_modules'] },
+  { ignores: ['dist', 'node_modules', 'public'] },
   js.configs.recommended,
   ...vue.configs['flat/essential'],
   {

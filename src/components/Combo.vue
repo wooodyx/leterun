@@ -14,10 +14,9 @@ const lit = computed(() => (props.hit && !props.n ? total : props.n))
 </template>
 
 <style scoped>
-.combo { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 10px; background: var(--panel); font-size: var(--text-s); font-weight: 650; line-height: 1; }
-i { width: 18px; height: 18px; border-radius: 5px; background: var(--line); }
+.combo { display: flex; align-items: center; gap: 6px; font-size: var(--text-s); line-height: 1; }
+i { width: 18px; height: 18px; border-radius: 6px; background: var(--bar-empty); box-shadow: 0 0 0 2px #5c95a0; }
 i:first-of-type { margin-left: 4px; }
 .on { background: var(--ok); }
-.hit { background: var(--ok); color: var(--key-ink); }
-.hit .on { background: var(--key-ink); }
+.hit { color: var(--ok); font-weight: 650; }
 </style>

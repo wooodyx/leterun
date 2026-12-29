@@ -1,7 +1,7 @@
 <script setup>
 /* Opciones que se eligen escribiendo su palabra (o con clic).
    option: { id, icon, title, desc, price?, why?, len: 's'|'m'|'l'|'b', word?, disabled?, look? }
-   Las de look 'row' van en su propia fila, debajo */
+   Las de look 'row' van en su propia fila, debajo · stack: todas en una columna */
 import { computed, watch } from 'vue'
 import { createTyper } from '../engine/typing.js'
 import { draw } from '../domain/words.js'
@@ -10,7 +10,7 @@ import { t } from '../i18n.js'
 import KeyCatcher from './KeyCatcher.vue'
 import OptionCard from './OptionCard.vue'
 
-const props = defineProps({ options: { type: Array, required: true }, hint: { type: Boolean, default: true } })
+const props = defineProps({ options: { type: Array, required: true }, hint: { type: Boolean, default: true }, stack: Boolean })
 const emit = defineEmits(['pick', 'hover'])
 
 const words = {}
@@ -20,7 +20,7 @@ const assign = () => {
 }
 assign()
 const list = computed(() => props.options.map(o => ({ ...o, word: words[o.id] })))
-const groups = computed(() => [false, true].map(row => list.value.filter(o => (o.look === 'row') === row)).filter(g => g.length))
+const groups = computed(() => props.stack ? [list.value] : [false, true].map(row => list.value.filter(o => (o.look === 'row') === row)).filter(g => g.length))
 const enabled = () => list.value.filter(o => !o.disabled).map(o => ({ id: o.id, text: o.word }))
 const typer = createTyper({ words: enabled(), onWord: w => emit('pick', w.id) })
 watch(() => props.options, () => { assign(); typer.setWords(enabled()) })
@@ -31,7 +31,7 @@ watch(() => typer.st.activeId, id => emit('hover', id))
   <div class="options">
     <KeyCatcher @char="typer.type" @release="typer.release" />
     <div :key="typer.st.shake" class="groups" :class="{ shake: typer.st.shake }">
-      <div v-for="g in groups" :key="g[0].id" class="choices" :class="g[0].look || 'card'">
+      <div v-for="g in groups" :key="g[0].id" class="choices" :class="{ stack, rows: g[0].look === 'row', few: g[0].look === 'tall' }">
         <OptionCard v-for="o in g" :key="o.id" :option="o" :active="typer.st.activeId === o.id" :pos="typer.st.pos" @click="emit('pick', o.id)" @mouseenter="emit('hover', o.id)" @mouseleave="emit('hover', typer.st.activeId)" />
       </div>
     </div>
@@ -40,13 +40,14 @@ watch(() => typer.st.activeId, id => emit('hover', id))
 </template>
 
 <style scoped>
-.options { width: 100%; }
-.groups { display: grid; gap: 18px; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
-.choices.row { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
-.choices.relic { gap: 24px; }
-.choices.bare { display: flex; flex-wrap: wrap; justify-content: center; }
+.options { display: grid; gap: 22px; width: 100%; }
+.groups { display: grid; gap: 26px; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 20px; }
+.few { gap: 22px 14px; }
+.stack { display: grid; gap: 20px; }
+.rows :deep(.option) { flex: 1 1 300px; max-width: 480px; }
 /* una sola tarjeta no se estira a todo el ancho */
-.card > :only-child { max-width: 480px; width: 100%; }
-@media (max-width: 600px) { .groups, .choices.relic { gap: 10px; } .choices { gap: 10px; } .card > :only-child { max-width: none; } }
+.choices > :only-child { max-width: 560px; }
+@media (max-height: 740px) { .options { gap: 14px; } .groups { gap: 18px; } .stack { gap: 16px; } }
+@media (max-width: 600px) { .options, .groups, .choices { gap: 14px; } .rows :deep(.option) { flex-basis: 100%; max-width: none; } }
 </style>

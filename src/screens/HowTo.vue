@@ -6,12 +6,13 @@ import { createTyper } from '../engine/typing.js'
 import { useEscape } from '../engine/useEscape.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
-import Ball from '../components/Ball.vue'
 import ChoiceBoard from '../components/ChoiceBoard.vue'
+import Icon from '../components/Icon.vue'
 import KeyCatcher from '../components/KeyCatcher.vue'
 import KeyWord from '../components/KeyWord.vue'
+import Landscape from '../components/Landscape.vue'
+import Picture from '../components/Picture.vue'
 import WordGrid from '../components/WordGrid.vue'
-import { CHARS } from '../icons.js'
 
 const emit = defineEmits(['exit', 'go'])
 const props = defineProps({ saved: { type: Object, default: null } })
@@ -70,7 +71,7 @@ const onRelease = () => {
 }
 onBeforeUnmount(() => { clearTimeout(timer); clearTimeout(wait) })
 
-const steps = computed(() => [1, 2, 3, 4].map(n => ({ n, title: t(`how${n}`), desc: t(`how${n}D`), state: n - 1 < step.value ? 'done' : n - 1 === step.value ? 'now' : 'later' })))
+const steps = computed(() => [1, 2, 3, 4].map(n => ({ n, title: t(`how${n}`), state: n - 1 < step.value ? 'done' : n - 1 === step.value ? 'now' : 'later' })))
 const word = computed(() => typer.st.words[0])
 const text = computed(() => {
   switch (step.value) {
@@ -81,83 +82,61 @@ const text = computed(() => {
     default: return { a: t('howEnd'), b: t('howEndD') }
   }
 })
-const face = computed(() => { if (bad.value) return 'susto'; return step.value > 3 ? 'feliz' : 'ok' })
+/* 1: diana · 2: enemigo y golpe · 3: con escudo · 4: contento */
+const art = computed(() => { if (bad.value) return 'practica-2'; if (step.value === 2) return fired.value ? 'practica-3' : 'practica-1'; return step.value > 2 ? 'practica-4' : 'practica-1' })
 /* con una partida guardada solo se ofrece volver, para no reemplazarla sin querer */
 const options = computed(() => [
-  ...(props.saved ? [] : [{ id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t('howPlay'), word: es ? 'aventura' : 'adventure', look: 'row' }]),
-  { id: 'home', icon: 'volver', title: t('home'), desc: t('homeD'), word: es ? 'inicio' : 'home', look: 'row' },
+  ...(props.saved ? [] : [{ id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t('howPlay'), word: es ? 'aventura' : 'adventure' }]),
+  { id: 'home', icon: 'volver', title: t('home'), desc: t('homeD'), word: es ? 'inicio' : 'home' },
 ])
 const choose = id => (id === 'home' ? emit('exit') : emit('go', id))
 watch(step, () => { bad.value = null })
 </script>
 
 <template>
-  <section class="how">
+  <section class="page">
     <KeyCatcher v-if="step < 4" tab @char="onChar" @space="onSpace" @power="onPower" @release="onRelease" />
-    <header><button type="button" @click="emit('exit')">{{ t(step < 4 ? 'skip' : 'goBack') }} <kbd>Esc</kbd></button><h1>{{ t('help') }}</h1></header>
-    <main>
-      <ol>
-        <li v-for="s in steps" :key="s.n" :class="s.state" :aria-current="s.state === 'now' ? 'step' : undefined">
-          <span class="num">{{ s.state === 'done' ? '✓' : s.n }}</span><span class="txt"><b>{{ s.title }}</b>{{ s.desc }}</span>
-        </li>
-      </ol>
-      <div class="stage">
-        <div class="cast">
-          <!-- eslint-disable-next-line vue/no-v-html -- SVG propio, incluido en el proyecto -->
-          <svg v-if="face === 'susto'" class="fright" aria-hidden="true" viewBox="-26 -26 52 54" v-html="CHARS['jugador-susto']" />
-          <span v-else class="spot"><Ball :face="face" :shield="fired && step === 2" :size="2" /></span>
-          <span v-if="step === 2" class="spot"><Ball char="enemigo-zona-1" :size="1.6" /></span>
-        </div>
-        <KeyWord v-if="step < 2 && word" :key="word.id" class="big" :text="word.text" :pos="typer.st.activeId == null ? 0 : typer.st.pos" :bad="!!bad" :shake="typer.st.shake - word.born" />
-        <div v-else-if="step === 2" class="spaces" aria-hidden="true">
-          <span :class="{ down: typed1 }">{{ t('spaceKey') }}</span><span :class="{ down: fired, wait: !typed1 }">{{ t('spaceKey') }}</span>
-        </div>
-        <div v-else-if="step === 3" class="pair"><WordGrid :typer="typer" /></div>
-        <div role="status"><p class="a">{{ text.a }}</p><p class="b">{{ text.b }}</p></div>
-        <ChoiceBoard v-if="step > 3" class="end" :options="options" @pick="choose" />
+    <Landscape :zone="6" :dim=".45" />
+    <header class="page-bar"><button type="button" class="hud" @click="emit('exit')">{{ t(step < 4 ? 'skip' : 'goBack') }} <kbd>Esc</kbd></button><div class="heading"><h1>{{ t('help') }}</h1></div></header>
+    <ol>
+      <li v-for="s in steps" :key="s.n" :class="s.state" :aria-current="s.state === 'now' ? 'step' : undefined">
+        <span class="num"><Icon v-if="s.state === 'done'" name="ok" on-key :size="24" /><template v-else>{{ s.n }}</template></span><b>{{ s.title }}</b>
+      </li>
+    </ol>
+    <div class="scene"><Picture :name="art" hero="lete" preserveAspectRatio="xMidYMax meet" /></div>
+    <main v-if="step < 4">
+      <KeyWord v-if="step < 2 && word" :key="word.id" class="big" :text="word.text" :pos="typer.st.activeId == null ? 0 : typer.st.pos" :bad="!!bad" :shake="typer.st.shake - word.born" />
+      <div v-else-if="step === 2" class="spaces" aria-hidden="true">
+        <span :class="{ down: typed1 }">{{ t('spaceKey') }}</span><span :class="{ down: fired, wait: !typed1 }">{{ t('spaceKey') }}</span>
       </div>
+      <div v-else class="pair"><WordGrid :typer="typer" /></div>
     </main>
+    <div class="say" role="status"><p class="a">{{ text.a }}</p><p>{{ text.b }}</p></div>
+    <ChoiceBoard v-if="step > 3" :options="options" @pick="choose" />
   </section>
 </template>
 
 <style scoped>
-.how { display: flex; flex-direction: column; min-height: 100vh; line-height: 1.4; }
-header { display: flex; align-items: center; gap: 20px; padding: 14px 32px; }
-header button { min-height: 44px; }
-h1 { margin: 0; font-size: 24px; }
-main { display: flex; flex: 1; }
-ol { flex: 0 1 370px; display: flex; flex-direction: column; justify-content: center; gap: 38px; margin: 0; padding: 32px; list-style: none; }
-li { display: flex; align-items: center; gap: 16px; }
-.txt { color: var(--dim); font-size: calc(16px * var(--scale)); }
-.txt b { display: block; font-size: calc(18px * var(--scale)); font-weight: 650; }
-.now b, .done b { color: var(--ink); }
-.num { flex: none; width: 44px; height: 48px; border-radius: 7px; background: var(--key); color: var(--key-ink); box-shadow: 0 4px 0 var(--key-edge); font: 700 calc(24px * var(--scale))/46px var(--mono); text-align: center; }
-.done .num { background: var(--accent); box-shadow: 0 4px 0 var(--accent-edge); }
-.later .num { background: var(--panel); color: var(--ink); box-shadow: 0 4px 0 var(--line); }
-.stage { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; padding: 32px; border-radius: 28px 0 0; background: var(--panel); text-align: center; }
-/* las teclas oscuras usan el color del panel: aquí el fondo ya es ese */
-.stage :deep(.idle), .stage :deep(.first), .stage :deep(.done) { background: var(--bg); }
-.big { --key-max: 92px; }
+ol { display: flex; flex-wrap: wrap; gap: 18px; margin: 0; padding: 0; list-style: none; }
+li { display: flex; flex: 1 1 200px; align-items: center; gap: 14px; padding: 12px 16px 14px; border-radius: 18px; background: var(--panel-face); box-shadow: var(--panel-shadow); font-size: calc(17px * var(--scale)); line-height: 1.25; }
+.now { background: var(--on-face); box-shadow: var(--on-shadow); }
+.num { display: grid; place-items: center; flex: none; width: 42px; height: 44px; border-radius: 11px; background: var(--key-face); color: var(--key-ink); box-shadow: inset 0 2px 0 #fff, 0 5px 0 var(--key-side), 0 8px 0 var(--key-low); font: 700 24px/1 var(--mono); }
+:is(.now, .done) .num { background: var(--next-face); box-shadow: inset 0 2px 0 #fff8dc, 0 5px 0 var(--next-side), 0 8px 0 var(--next-low); }
+main { display: grid; place-items: center; align-self: center; width: min(860px, 100%); min-height: 156px; padding: 20px 28px 30px; border-radius: 30px; background: var(--tray-face); box-shadow: var(--tray-shadow); }
+.big { --key-max: 78px; }
 .pair { width: 100%; }
-.cast { display: flex; justify-content: center; gap: 70px; height: 112px; }
-.fright { width: 108px; }
-.spot { width: 96px; padding: 100px 0 0 46px; }
 .spaces { display: flex; justify-content: center; gap: 18px; width: 100%; }
-.spaces span { display: grid; place-items: center; flex: 0 1 260px; height: 64px; border-radius: 12px; background: var(--accent); color: var(--key-ink); box-shadow: 0 7px 0 var(--accent-edge); font: 600 calc(18px * var(--scale)) var(--mono); }
-.spaces .wait { background: var(--key); box-shadow: 0 7px 0 var(--key-edge); }
-.spaces .down { background: var(--bg); color: var(--dim); box-shadow: inset 0 0 0 2px var(--line); transform: translateY(7px); }
-.a { margin: 0; font-size: 28px; font-weight: 650; }
-.b { max-width: 540px; margin: 8px auto 0; color: var(--dim); font-size: calc(19px * var(--scale)); }
-.end { max-width: 640px; }
-@media (max-height: 740px) { .stage { gap: 18px; padding: 16px 32px; } .big { --key-max: 72px; } }
+.spaces span { display: grid; place-items: center; flex: 0 1 260px; height: 64px; border-radius: 14px; background: var(--next-face); color: var(--key-ink); box-shadow: inset 0 3px 0 #fff8dc, 0 9px 0 var(--next-side), 0 12px 0 var(--next-low); font: 600 calc(18px * var(--scale)) var(--mono); }
+.spaces .wait { background: var(--key-face); box-shadow: inset 0 3px 0 #fff, 0 9px 0 var(--key-side), 0 12px 0 var(--key-low); }
+.spaces .down { background: var(--down-face); color: #7fa3a8; box-shadow: inset 0 5px 9px rgb(2 9 13 / .7), inset 0 0 0 2px #0a1d24, 0 2px 0 #3a6873; transform: translateY(10px); }
+.say { min-height: 6.4em; margin-top: 6px; text-align: center; text-shadow: var(--lift); }
+.say p { max-width: 640px; margin: 8px auto 0; font-size: calc(18px * var(--scale)); }
+.say .a { margin-top: 0; font: 700 calc(30px * var(--scale))/1.2 var(--mono); }
+@media (max-height: 740px) { .page { gap: 12px; } .scene { min-height: 130px; } main { min-height: 124px; padding: 10px 28px 20px; } .big { --key-max: 60px; } .say .a { font-size: 24px; } }
 @media (max-width: 860px) {
-  header { padding: 10px 16px; }
-  main { flex-direction: column; }
-  ol { flex: none; flex-direction: row; gap: 12px; padding: 10px 16px 18px; }
-  .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .stage { padding: 24px 16px; border-radius: 28px 28px 0 0; }
-  .big { --key-max: 60px; }
-  .a { font-size: 24px; }
-  .b { font-size: calc(17px * var(--scale)); }
+  ol { flex-wrap: nowrap; justify-content: center; gap: 12px; }
+  li { flex: 0 1 auto; padding: 8px 12px 12px; }
+  li b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+@media (max-width: 600px) { main { padding: 14px 12px 24px; } .say .a { font-size: calc(23px * var(--scale)); } .say p { font-size: var(--text-m); } }
 </style>

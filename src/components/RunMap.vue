@@ -3,31 +3,35 @@ import { computed, ref } from 'vue'
 import { narrow } from '../engine/narrow.js'
 import { NODES } from '../domain/map.js'
 import { biomeOf, hasExit, reachable } from '../domain/run.js'
-import { asHero, CHARS, ICONS, ICON_OF } from '../icons.js'
+import { FIGHTERS, ICONS, ICON_OF, uniq } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
+import Landscape from './Landscape.vue'
 import OptionCard from './OptionCard.vue'
-import ZoneScene from './ZoneScene.vue'
 
 /* still: solo para mirar, sin elegir (debajo de la ventana de reliquias) */
 const props = defineProps({ run: { type: Object, required: true }, still: Boolean })
 const emit = defineEmits(['enter'])
 const hover = ref(null)
 
-/* dos dibujos del mismo mapa: en móvil es más estrecho y con todo más pequeño (k) */
-const WIDE = { box: '0 0 1216 392', from: 70, to: 1140, mid: 198, gap: 118, k: 1, boss: 1 }
-const NARROW = { box: '0 20 374 350', from: 26, to: 338, mid: 195, gap: 104, k: 0.62, boss: 0.5 }
-const size = computed(() => (narrow.value ? NARROW : WIDE))
+/* dos dibujos del mismo mapa: a lo ancho, o de abajo arriba en móvil, con todo más pequeño (k). from y to: por dónde avanza · last: hasta dónde llegan los nodos si al final está el boss, que ocupa más · mid y gap: el otro eje */
+const WIDE = { box: '0 0 1200 400', from: 90, to: 1050, last: 850, mid: 200, gap: 136, k: 1, boss: 0.56 }
+const TALL = { box: '0 0 400 530', up: true, from: 490, to: 86, last: 205, mid: 200, gap: 134, k: 0.6, boss: 0.3 }
+/* con muchos pasos, en móvil los nodos van más pequeños para no pisarse */
+const LONG = { ...TALL, from: 506, last: 190, k: 0.44 }
+const size = computed(() => (!narrow.value ? WIDE : props.run.map.rows.length > 5 ? LONG : TALL))
 
 const last = computed(() => props.run.map.rows.length - 1)
 const exit = computed(() => hasExit(props.run))
-/* row -1 es A, el inicio */
+/* row -1 es la salida */
 const at = (row, col) => {
   const s = size.value, n = props.run.map.rows[row]?.length ?? 1
-  const wave = n > 1 ? ((row * 3 + col * 2) % 5 - 2) * 7 : 0 // desnivel fijo, para que no parezca una tabla
-  return { x: s.from + (row + 1) * (s.to - s.from) / (last.value + 1), y: s.mid + (col - (n - 1) / 2) * s.gap + wave }
+  const wave = n > 1 ? ((row * 3 + col * 2) % 5 - 2) * 8 * s.k : 0 // desnivel fijo, para que no parezca una tabla
+  const rows = exit.value ? last.value + 1 : last.value, end = exit.value ? s.to : s.last // sin salida, la última fila es el boss
+  const along = row >= rows ? s.to : s.from + (row + 1) * (end - s.from) / rows, side = s.mid + (col - (n - 1) / 2) * s.gap * (n === 2 ? 1.35 : 1)
+  return s.up ? { x: side, y: along + wave } : { x: along, y: side + wave }
 }
-const curve = (a, b) => `M${a.x} ${a.y}C${(a.x + b.x) / 2} ${a.y} ${(a.x + b.x) / 2} ${b.y} ${b.x} ${b.y}`
+const curve = (a, b) => (size.value.up ? `M${a.x} ${a.y}C${a.x} ${(a.y + b.y) / 2} ${b.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}` : `M${a.x} ${a.y}C${(a.x + b.x) / 2} ${a.y} ${(a.x + b.x) / 2} ${b.y} ${b.x} ${b.y}`)
 
 const next = computed(() => reachable(props.run))
 const isNext = (row, col) => next.value.some(n => n.row === row && n.col === col)
@@ -37,21 +41,21 @@ const stateOf = (row, col) => {
   if (!isNext(row, col)) return 'far'
   return hover.value === col ? 'open hover' : 'open'
 }
-/* los iconos usan tres colores: se cambian según el estado del nodo */
-const TINT = {
-  far: { '#F3EFE2': '#9DBABD', '#FF6B57': '#6E9296', '#10292F': '#173840' },
-  been: { '#F3EFE2': '#FFD65A', '#FF6B57': '#C29A24', '#10292F': '#173840' },
-}
+/* los iconos usan tres colores: en los nodos lejanos se apagan */
+const TINT = { '#F3EFE2': '#9FBCC1', '#FF6B57': '#6F8F95', '#10292F': '#35525A' }
 const drawing = (kind, state) => {
-  const name = ICON_OF[kind], tint = TINT[state]
-  return tint ? ICONS[name].replace(/#[0-9A-F]{6}/g, c => tint[c] || c) : ICONS[`${name}-sobre-tecla`]
+  const name = ICON_OF[kind]
+  return state === 'far' ? ICONS[name].replace(/#[0-9A-F]{6}/g, c => TINT[c] || c) : ICONS[`${name}-sobre-tecla`]
 }
+/* lado de la tecla según lo que importa ahora */
+const SIDE = { far: 68, been: 78, open: 84, 'open hover': 96 }
 const nodes = computed(() => props.run.map.rows.slice(0, exit.value ? undefined : -1).flatMap((kinds, row) => kinds.map((kind, col) => {
   const state = stateOf(row, col)
-  return { key: `${row}-${col}`, state, here: props.run.row === row && props.run.col === col, svg: drawing(kind, state), ...at(row, col) }
+  return { key: `${row}-${col}`, state, here: props.run.row === row && props.run.col === col, w: SIDE[state], svg: drawing(kind, state), ...at(row, col) }
 })))
 const boss = computed(() => ({ ...at(last.value, 0), state: stateOf(last.value, 0) }))
 const here = computed(() => at(props.run.row, Math.max(0, props.run.col ?? 0)))
+const heroArt = uniq(FIGHTERS[`${props.run.hero}-ok`], 'mh'), bossArt = computed(() => uniq(FIGHTERS[`boss-${biomeOf(props.run) + 1}`], 'mb'))
 const lines = computed(() => {
   const list = props.run.map.rows[0].map((_, col) => ({ a: [-1, 0], b: [0, col], on: been(0, col), open: props.run.row < 0 }))
   props.run.map.edges.forEach((edges, row) => edges.forEach(([i, j]) => list.push({
@@ -78,63 +82,63 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
 
 <!-- eslint-disable vue/no-v-html -- SVG propios, incluidos en el proyecto -->
 <template>
-  <div class="map-screen">
+  <div class="act">
+    <Landscape :zone="biomeOf(run) + 1" :dim=".3" />
     <section class="land">
-      <ZoneScene :zone="biomeOf(run) + 1" dim />
-      <svg class="map" :viewBox="size.box" role="img" :aria-label="t('mapOf', { n: run.zone + 1 })">
-        <path v-for="(l, i) in lines" :key="i" class="road" :d="l.d" :class="{ on: l.on, open: l.open, hover: l.hover }" />
-        <g :transform="`translate(${at(-1, 0).x} ${at(-1, 0).y}) scale(${size.k})`">
-          <rect x="-26" y="-22" width="52" height="52" rx="11" class="key-edge" /><rect x="-26" y="-26" width="52" height="50" rx="11" class="key-top" />
-          <text y="9" class="a">A</text>
+      <svg class="map alive" :viewBox="size.box" role="img" :aria-label="t('mapOf', { n: run.zone + 1 })">
+        <defs>
+          <linearGradient id="map-key" x2="0" y2="1"><stop stop-color="#fffdf6" /><stop offset="1" stop-color="#e6dec6" /></linearGradient>
+          <linearGradient id="map-gold" x2="0" y2="1"><stop stop-color="#ffeda6" /><stop offset="1" stop-color="#ffc83a" /></linearGradient>
+          <radialGradient id="map-glow"><stop stop-color="#ffe88a" stop-opacity=".65" /><stop offset="1" stop-color="#ffe88a" stop-opacity="0" /></radialGradient>
+        </defs>
+        <g v-for="(l, i) in lines" :key="i" class="road" :class="{ on: l.on, open: l.open, hover: l.hover }" :style="{ '--k': size.k }"><path class="bed" :d="l.d" /><path class="dots" :d="l.d" /></g>
+        <g :transform="`translate(${at(-1, 0).x} ${at(-1, 0).y}) scale(${size.k})`"><ellipse cy="14" rx="54" ry="20" class="shadow" /><ellipse rx="46" ry="17" fill="#c0861c" /><ellipse cy="-6" rx="46" ry="17" fill="url(#map-gold)" /></g>
+        <g v-for="n in nodes" :key="n.key" class="node" :class="n.state" :transform="`translate(${n.x} ${n.y}) scale(${size.k * n.w / 84})`">
+          <circle v-if="n.state === 'open hover'" r="92" fill="url(#map-glow)" />
+          <ellipse cy="58" rx="48" ry="12.500" class="shadow" />
+          <rect x="-42" y="-26" width="84" height="84" rx="15" class="low" /><rect x="-42" y="-31" width="84" height="84" rx="15" class="side" /><rect x="-42" y="-42" width="84" height="84" rx="15" class="top" />
+          <g transform="translate(-26.900 -26.900) scale(2.242)" v-html="n.svg" />
+          <g v-if="n.state === 'been' && !n.here"><circle cx="38" cy="-38" r="15" class="tick" /><path d="M31 -38l5 6 9-11" class="check" /></g>
         </g>
-        <g v-for="n in nodes" :key="n.key" class="node" :class="n.state" :transform="`translate(${n.x} ${n.y}) scale(${size.k})`">
-          <template v-if="n.state === 'far'"><rect x="-26" y="-26" width="52" height="52" rx="9" class="tile" /><g transform="translate(-16.2 -16.2) scale(1.35)" v-html="n.svg" /></template>
-          <template v-else>
-            <rect v-if="n.state !== 'been'" x="-30" y="-23" width="60" height="60" rx="11" class="edge" />
-            <rect x="-30" y="-30" width="60" height="60" rx="11" class="tile" /><g transform="translate(-18.7 -18.7) scale(1.56)" v-html="n.svg" />
-            <g v-if="n.state === 'been' && !n.here" transform="translate(26 -26)"><circle r="11" class="tick" /><path d="M-5 0l3.500 4 6-7.500" class="check" /></g>
-          </template>
+        <g v-if="!exit" :class="boss.state" :transform="`translate(${boss.x} ${boss.y})`">
+          <circle :r="170 * size.k" fill="url(#map-glow)" :opacity="boss.state === 'open hover' ? 1 : .35" />
+          <g :transform="`scale(${size.boss})`" v-html="bossArt" />
+          <g :transform="`translate(0 ${236 * size.boss}) scale(${size.k < 1 ? .8 : 1})`"><rect x="-46" y="-17" width="92" height="34" rx="10" class="tag" /><text y="7" class="tag-text">{{ t('n_boss') }}</text></g>
         </g>
-        <g v-if="!exit" :class="boss.state" :transform="`translate(${boss.x} ${boss.y}) scale(${size.boss})`">
-          <circle r="62" class="lair" /><g transform="translate(0 8) scale(1.4)" v-html="CHARS[`boss-${biomeOf(run) + 1}-circulo`]" />
-          <g transform="translate(0 88)"><rect x="-40" y="-16" width="80" height="30" rx="7" class="tag" /><text y="5" class="tag-text">{{ t('n_boss') }}</text></g>
-        </g>
-        <g :transform="`translate(${here.x} ${here.y - 46 * size.k}) scale(${0.9 * size.k})`" v-html="asHero(CHARS['jugador-ok'], run.hero)" />
+        <g :transform="`translate(${here.x} ${here.y - (run.row < 0 ? 46 : 82) * size.k}) scale(${0.86 * size.k})`" v-html="heroArt" />
       </svg>
     </section>
-    <main class="ways" :class="{ still }">
-      <p class="intro">{{ intro }}</p>
-      <div v-if="still" class="soon"><OptionCard v-for="o in options" :key="o.id" :option="o" still /></div>
-      <ChoiceBoard v-else :key="`${run.zone}-${run.row}`" :options="options" @pick="go" @hover="hover = $event" />
-    </main>
+    <p class="intro">{{ intro }}</p>
+    <div v-if="still" class="soon"><OptionCard v-for="o in options" :key="o.id" :option="o" still /></div>
+    <ChoiceBoard v-else :key="`${run.zone}-${run.row}`" class="ways" :options="options" @pick="go" @hover="hover = $event" />
   </div>
 </template>
 
 <style scoped>
-.map-screen { flex: 1; display: flex; flex-direction: column; }
-.land { position: relative; padding: 14px 32px 22px; overflow: hidden; }
-/* deja sitio a las opciones en pantallas bajas */
-.map { position: relative; display: block; width: 100%; height: auto; max-height: max(230px, 100vh - 400px); }
-.ways { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 32px 24px; }
-.still { padding-bottom: 100px; }
-.soon { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
-.intro { margin: 0; color: var(--dim); }
-.road { fill: none; stroke: var(--dim); stroke-opacity: .45; stroke-width: 4; stroke-linecap: round; }
-.road.on { stroke: var(--accent); stroke-opacity: 1; stroke-width: 6; }
-.road.open { stroke: var(--ink); stroke-opacity: 1; stroke-width: 5; stroke-dasharray: 4 12; }
-.road.hover { stroke: var(--accent); stroke-width: 6; }
-.key-edge, .open .edge { fill: var(--key-edge); }
-.key-top, .open .tile { fill: var(--key); }
-.far .tile { fill: var(--panel); stroke: var(--line); stroke-width: 3; }
-.been .tile { fill: var(--panel); stroke: var(--accent); stroke-width: 3; }
-.hover .tile { fill: var(--accent); }
-.hover .edge { fill: var(--accent-edge); }
-.tick { fill: var(--accent); }
-.check { fill: none; stroke: var(--bg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.lair { fill: var(--bg); stroke: var(--c1); stroke-width: 4; }
-.hover .lair { stroke: var(--accent); stroke-width: 6; }
-.tag { fill: var(--bg); }
-.a { fill: var(--key-ink); font: 700 28px var(--mono); text-anchor: middle; }
-.tag-text { fill: var(--ink); font: 650 calc(16px * var(--scale)) var(--ui); text-anchor: middle; }
-@media (max-width: 600px) { .land { padding: 0 8px; } .ways { padding: 18px 16px 24px; } .ways.still { padding-bottom: 100px; } .soon { gap: 10px; } .tag-text { font-size: calc(22px * var(--scale)); } .road { stroke-width: 3; } .road.on, .road.hover { stroke-width: 4; } .road.open { stroke-width: 4; stroke-dasharray: 3 8; } }
+/* el mapa ocupa el alto que dejan las opciones */
+.land { flex: 1; min-height: 230px; }
+.map { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.intro { margin: 0; font-size: calc(18px * var(--scale)); text-align: center; text-shadow: var(--lift); }
+.soon { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; padding-bottom: 90px; }
+.shadow { fill: #02090d; fill-opacity: .55; }
+.road path { fill: none; stroke-linecap: round; }
+.bed { stroke: #02090d; stroke-opacity: .5; stroke-width: calc(18px * var(--k)); transform: translateY(calc(7px * var(--k))); }
+.dots { stroke: #7d8f93; stroke-opacity: .55; stroke-width: calc(11px * var(--k)); stroke-dasharray: calc(1px * var(--k)) calc(24px * var(--k)); }
+.open .dots { stroke: var(--ink); stroke-opacity: 1; }
+.on .dots { stroke: var(--accent); stroke-opacity: 1; stroke-dasharray: none; }
+.hover .dots { stroke: var(--accent); }
+.top { fill: url(#map-key); }
+.side { fill: var(--key-side); }
+.low { fill: var(--key-low); }
+.far .top { fill: #35525a; }
+.far .side { fill: #16303a; }
+.far .low { fill: #0b1d24; }
+:is(.been, .hover) .top { fill: url(#map-gold); }
+:is(.been, .hover) .side { fill: var(--next-side); }
+:is(.been, .hover) .low { fill: var(--next-low); }
+.tick { fill: var(--bg); stroke: var(--accent); stroke-width: 3; }
+.check { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.tag { fill: #c43a2c; }
+.tag-text { fill: #fff; font: 700 20px var(--ui); text-anchor: middle; }
+@media (max-width: 600px) { .land { min-height: clamp(340px, 52vh, 480px); } .intro { font-size: var(--text-m); } .soon { gap: 14px; } }
 </style>

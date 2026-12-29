@@ -6,49 +6,43 @@ import { levelFor, levelInfo, openBiomes } from '../domain/progress.js'
 import { progress } from '../settings.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
+import Landscape from './Landscape.vue'
 
 const emit = defineEmits(['pick', 'exit'])
 const info = levelInfo(progress.xp), open = openBiomes(progress.xp)
 const options = [
   ...t('zones').map((title, i) => ({
-    id: `b${i}`, biome: i + 1, title, desc: `${t('bosses')[i]} · ${t(ADVENTURE.rounds[i] > 1 ? 'roundsOf' : 'roundOf', { r: ADVENTURE.rounds[i], n: stepsOf(i) })}`,
+    id: `b${i}`, biome: i + 1, title, look: 'biome', sub: `${t('bosses')[i]} · ${t(ADVENTURE.rounds[i] > 1 ? 'roundsOf' : 'roundOf', { r: ADVENTURE.rounds[i], n: stepsOf(i) })}`,
     len: 'm', disabled: i >= open, why: i >= open ? t('opensAt', { n: levelFor(i) }) : '',
   })),
-  { id: 'random', icon: 'random', title: t('randomBiome'), desc: t('randomBiomeD'), len: 's' },
+  { id: 'random', icon: 'random', look: 'biome', title: t('randomBiome'), sub: t('randomBiomeD'), len: 's' },
 ]
 /* sin bioma, newRun lo saca al azar entre los abiertos */
 const choose = id => emit('pick', id === 'random' ? undefined : Number(id.slice(1)))
 </script>
 
 <template>
-  <section class="biomes">
-    <header><button type="button" @click="emit('exit')">{{ t('goBack') }} <kbd>Esc</kbd></button>
-      <div class="level">
-        <b>{{ t('level', { n: info.level }) }}</b><span>{{ info.need ? t('xpOf', info) : t('xpMax') }}</span>
-        <i v-if="info.need" :title="t('xpNext')"><i :style="{ width: `${info.have / info.need * 100}%` }" /></i>
+  <section class="page">
+    <Landscape :dim=".62" />
+    <header class="page-bar">
+      <button type="button" class="hud" @click="emit('exit')">{{ t('goBack') }} <kbd>Esc</kbd></button>
+      <div class="heading"><h1>{{ t('chooseBiomes') }}</h1><p>{{ t('chooseBiomesD') }}</p></div>
+      <div class="hud level">
+        <p><b>{{ t('level', { n: info.level }) }}</b><span>{{ info.need ? t('xpOf', info) : t('xpMax') }}</span></p>
+        <div v-if="info.need" class="meter" :title="t('xpNext')"><i :style="{ width: `${info.have / info.need * 100}%` }" /></div>
       </div>
     </header>
-    <main>
-      <div class="head"><h1>{{ t('chooseBiomes') }}</h1><p>{{ t('chooseBiomesD') }}</p></div>
-      <ChoiceBoard :options="options" @pick="choose" />
-    </main>
+    <ChoiceBoard class="maps" :options="options" @pick="choose" />
   </section>
 </template>
 
 <style scoped>
-.biomes { display: flex; flex-direction: column; min-height: 100vh; line-height: 1.4; }
-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 32px 0; }
-.level { display: grid; grid-template-columns: auto auto; gap: 4px 14px; align-items: baseline; font-size: var(--text-s); }
-.level b { font-size: calc(18px * var(--scale)); font-weight: 650; }
-.level span { color: var(--dim); text-align: right; }
-.level > i { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 4px; background: var(--line); }
-.level > i i { display: block; height: 100%; background: var(--accent); }
-header button { flex: none; min-height: 44px; }
-main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 32px 24px; }
-.head { text-align: center; }
-h1 { margin: 0; font-size: 32px; line-height: 1.2; }
-p { margin: 4px 0 0; font-size: calc(17px * var(--scale)); }
-@media (min-width: 1000px) { main :deep(.choices) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (max-height: 740px) { main { gap: 12px; padding-bottom: 10px; } h1 { font-size: 26px; } main :deep(.option) { gap: 4px; padding: 10px 14px 14px; } main :deep(.view) { height: 84px; margin: -10px -14px 4px; } main :deep(.head) { min-height: 30px; } main :deep(.hint) { margin: 8px 0 0; } }
-@media (max-width: 600px) { header { padding: 10px 16px 0; } main { justify-content: flex-start; gap: 12px; padding: 0 16px 12px; } h1 { font-size: 28px; } }
+.level { justify-self: end; width: 300px; padding: 10px 18px 14px; font-size: var(--text-s); }
+.level p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0; }
+.level b { font-size: calc(18px * var(--scale)); }
+.meter { margin-top: 7px; }
+.maps { max-width: 1500px; margin: auto; }
+@media (min-width: 1000px) { .maps :deep(.choices) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .level { width: auto; } }
+@media (max-width: 600px) { .level { padding: 7px 14px 10px; } .maps { margin-top: 0; } }
 </style>

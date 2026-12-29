@@ -21,8 +21,7 @@ defineProps({ id: { type: String, required: true }, left: { type: Number, defaul
 /* pulso lento: menos de dos destellos por segundo */
 .alarm { position: fixed; inset: 0; z-index: 8; box-shadow: inset 0 0 0 8px var(--c1), inset 0 0 120px color-mix(in srgb, var(--c1) 70%, transparent); pointer-events: none; animation: alarm .7s ease-in-out infinite alternate; }
 @keyframes alarm { from { opacity: .35; } }
-/* 112px: lo que ocupan las dos vías, abajo */
-.warning { position: absolute; left: 50%; top: calc((100% - 112px) / 2); z-index: 2; display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100% - 16px); padding: 14px 28px 20px 20px; transform: translate(-50%, -50%); overflow: hidden; border-radius: 12px; background: var(--c1); color: var(--key-ink); box-shadow: 0 5px 0 var(--c1-edge); font-size: var(--text-s); line-height: 1.3; animation: come .2s ease-out; }
+.warning { position: absolute; left: 50%; top: 42%; z-index: 2; display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100% - 16px); padding: 14px 28px 20px 20px; transform: translate(-50%, -50%); overflow: hidden; border-radius: 12px; background: var(--c1); color: var(--key-ink); box-shadow: 0 5px 0 var(--c1-edge); font-size: var(--text-s); line-height: 1.3; animation: come .2s ease-out; }
 .blocked { background: var(--c2); box-shadow: 0 5px 0 var(--c2-edge); }
 b, small { display: block; }
 b { font-size: calc(28px * var(--scale)); line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; }

@@ -13,10 +13,11 @@ defineProps({ text: { type: String, required: true }, active: Boolean, pos: { ty
 </template>
 
 <style scoped>
-.chip { display: inline-flex; align-items: center; align-self: flex-start; flex: none; gap: 8px; padding: 5px 12px 7px; border-radius: 8px; background: var(--key); color: var(--key-ink); box-shadow: 0 4px 0 var(--key-edge); font: 600 calc(20px * var(--scale))/1.3 var(--mono); white-space: nowrap; }
-.strict { box-shadow: 0 4px 0 var(--c1); }
+.chip { display: inline-flex; align-items: center; flex: none; gap: 8px; padding: 6px 14px 8px; border-radius: 9px; background: var(--key-face); color: var(--key-ink); box-shadow: inset 0 2px 0 #fff, 0 5px 0 var(--key-side), 0 9px 10px rgb(2 9 13 / .45); font: 700 calc(21px * var(--scale))/1.25 var(--mono); white-space: nowrap; }
+.strict { box-shadow: inset 0 2px 0 #fff, 0 5px 0 #d8412f, 0 9px 10px rgb(2 9 13 / .45); }
 .locked { padding: 3px 11px 5px; border: 2px dashed var(--line); background: none; color: var(--dim); box-shadow: none; font-size: calc(18px * var(--scale)); }
 .locked .icon { opacity: .7; }
-s { color: #6f6a58; }
-mark { margin: 0 1px; padding: 1px 2px; border-radius: 4px; background: var(--accent); color: inherit; box-shadow: inset 0 -3px 0 var(--key-ink); }
+s { color: #8b866f; text-decoration: none; }
+mark { background: none; color: #b3261a; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+@media (max-width: 600px) { .chip { padding: 5px 11px 7px; font-size: calc(18px * var(--scale)); } }
 </style>

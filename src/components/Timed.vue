@@ -7,8 +7,8 @@ import { createTyper } from '../engine/typing.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
 import KeyCatcher from './KeyCatcher.vue'
+import Landscape from './Landscape.vue'
 import WordGrid from './WordGrid.vue'
-import ZoneScene from './ZoneScene.vue'
 
 const props = defineProps({ run: { type: Object, required: true }, paused: Boolean })
 const emit = defineEmits(['done'])
@@ -43,17 +43,17 @@ useFrame((now, dt) => {
 })
 const seconds = computed(() => Math.ceil(st.left / 1000))
 const count = computed(() => typer.st.words.length)
-const R = 86, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
+const R = 72, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
 </script>
 
 <template>
-  <div class="timed">
+  <div class="act">
     <KeyCatcher tab @char="onChar" @release="typer.release" />
+    <Landscape :zone="biomeOf(run) + 1" :dim=".25" />
     <section class="top">
-      <ZoneScene :zone="biomeOf(run) + 1" dim />
       <div class="score"><b>{{ st.words }}</b>{{ t('wordsUnit') }}</div>
       <div class="clock" role="timer" :aria-label="`${seconds} s`">
-        <svg aria-hidden="true" viewBox="-95 -95 190 190"><circle :r="R" class="face" /><circle :r="R" class="left" :stroke-dasharray="ring" transform="rotate(-90)" /></svg><span>{{ seconds }}</span>
+        <svg aria-hidden="true" viewBox="-105 -105 210 210"><rect x="-16" y="-106" width="32" height="12" rx="4" class="stud" /><circle cy="8" r="98" class="low" /><circle r="98" class="rim" /><circle r="80" class="face" /><circle :r="R" class="track" /><circle :r="R" class="left" :stroke-dasharray="ring" transform="rotate(-90)" /></svg><span>{{ seconds }}</span>
       </div>
       <div class="score gold"><b>+{{ Math.floor(st.letters / ADVENTURE.lettersPerCoin) }}</b>{{ t('coinsUnit') }}</div>
     </section>
@@ -61,24 +61,28 @@ const R = 86, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
       <WordGrid :typer="typer" :cells="count < MAX && count > 1 ? 4 : count">
         <p v-if="count < MAX" class="more">{{ t('moreAt', { n: count * EVERY }) }}</p>
       </WordGrid>
-      <p class="tip">{{ t(st.started ? 'timedTip' : 'firstKey') }}</p>
     </main>
+    <p class="hint">{{ t(st.started ? 'timedTip' : 'firstKey') }}</p>
   </div>
 </template>
 
 <style scoped>
-.timed { flex: 1; display: flex; flex-direction: column; line-height: 1.4; }
-.top { position: relative; display: flex; align-items: center; justify-content: center; gap: 56px; height: clamp(180px, 34vh, 340px); }
-.score { position: relative; min-width: 150px; font-size: calc(17px * var(--scale)); text-align: center; }
-.score b { display: block; font: 700 44px/1.1 var(--mono); }
+.top { display: flex; flex: 1; align-items: center; justify-content: center; gap: 50px; }
+.score { min-width: 170px; font-size: calc(18px * var(--scale)); text-align: center; text-shadow: 0 3px 8px #061219; }
+.score b { display: block; font: 700 56px/1.1 var(--mono); }
 .gold b { color: var(--accent); }
-.clock { position: relative; display: grid; place-items: center; width: min(190px, 28vh); aspect-ratio: 1; }
-.clock svg { position: absolute; inset: 0; }
-.clock span { position: relative; color: var(--accent); font: 700 clamp(48px, 10vh, 76px)/1 var(--mono); }
-.face { fill: var(--bg); stroke: var(--line); stroke-width: 12; }
-.left { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; }
-main { flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 20px 32px 28px; }
-.more { justify-self: center; width: min(100%, 460px); margin: 0; padding: 24px 12px; border: 2px dashed var(--line); border-radius: 14px; color: var(--dim); font-size: calc(16px * var(--scale)); text-align: center; }
-.tip { margin: 0; color: var(--dim); font-size: calc(16px * var(--scale)); text-align: center; }
-@media (max-width: 600px) { .top { gap: 10px; height: 210px; } .score { min-width: 90px; } .score b { font-size: 32px; } .clock { width: 140px; } .clock span { font-size: 54px; } main { padding: 24px 16px; } html[data-keys] .top { height: 100px; } html[data-keys] .clock { width: 84px; } html[data-keys] .clock span { font-size: 32px; } html[data-keys] main { padding-top: 12px; } .more { padding: 14px; } }
+.clock { position: relative; display: grid; place-items: center; width: min(214px, 27vh); aspect-ratio: 1; }
+.clock svg { position: absolute; inset: 0; overflow: visible; }
+.clock span { position: relative; color: var(--accent); font: 700 clamp(44px, 9vh, 72px)/1 var(--mono); }
+.stud { fill: #e23f2c; }
+.low { fill: var(--key-low); }
+.rim { fill: #f3efe2; }
+.face { fill: #0a2027; }
+.track, .left { fill: none; stroke: #2c545d; stroke-width: 13; }
+.left { stroke: var(--accent); stroke-linecap: round; }
+/* alto fijo: al salir más palabras, las de arriba no se mueven */
+main { display: flex; align-self: center; width: min(1080px, 100%); min-height: 270px; padding: 30px 40px 38px; border-radius: 30px; background: var(--tray-face); box-shadow: var(--tray-shadow); }
+.more { justify-self: center; width: min(100%, 474px); margin: 0; padding: 20px 12px; border: 3px dashed #4f7a84; border-radius: 16px; color: var(--soft); font-size: calc(17px * var(--scale)); text-align: center; }
+@media (max-height: 740px) { main { min-height: 220px; padding: 18px 40px 26px; } }
+@media (max-width: 600px) { .top { gap: 8px; } .score { min-width: 84px; font-size: var(--text-s); } .score b { font-size: 32px; } .clock { width: 140px; } .clock span { font-size: 48px; } main { min-height: 340px; padding: 18px 12px 24px; } html[data-keys] .top { flex: none; height: 96px; } html[data-keys] .clock { width: 90px; } html[data-keys] .clock span { font-size: 32px; } html[data-keys] main { min-height: 0; padding-block: 10px 14px; } .more { padding: 14px; } }
 </style>

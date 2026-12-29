@@ -12,9 +12,9 @@ defineProps({ text: { type: String, required: true }, bg: { type: String, requir
 </template>
 
 <style scoped>
-.block { --edge: color-mix(in srgb, var(--fill) 62%, #000); position: relative; display: inline-grid; place-items: center; padding: .42em .8em .5em; border-radius: .34em; background: linear-gradient(color-mix(in srgb, var(--fill) 86%, #fff) 0 .16em, var(--fill) .16em); color: var(--ink-of); box-shadow: 0 .24em 0 var(--edge), 0 .42em .5em rgb(0 0 0 / .35); font: 700 1em/1.15 var(--mono); white-space: nowrap; outline: 3px solid transparent; outline-offset: 4px; }
-.on { outline-color: var(--ink); }
-.on.bad { outline-color: var(--bad); }
+.block { position: relative; display: inline-grid; place-items: center; padding: .46em .9em .62em; border-radius: .5em; background: var(--fill); color: var(--ink-of); box-shadow: inset 0 .12em 0 rgb(255 255 255 / .45), inset 0 -.26em 0 rgb(0 0 0 / .3), 0 0 0 .1em rgb(2 9 13 / .55), 0 .47em .53em rgb(2 9 13 / .5); font: 700 1em/1.15 var(--mono); white-space: nowrap; }
+.on { box-shadow: inset 0 .12em 0 rgb(255 255 255 / .45), inset 0 -.26em 0 rgb(0 0 0 / .3), 0 0 0 .15em var(--accent), 0 0 1em rgb(255 214 90 / .55); }
+.on.bad { box-shadow: inset 0 .12em 0 rgb(255 255 255 / .45), inset 0 -.26em 0 rgb(0 0 0 / .3), 0 0 0 .15em var(--bad-side), 0 0 1em rgb(255 107 87 / .7); }
 i { display: inline-block; margin: 0 .03em; border-bottom: .1em solid transparent; font-style: normal; }
 .past { opacity: .38; }
 .next { border-color: currentcolor; }
