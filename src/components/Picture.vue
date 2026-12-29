@@ -1,12 +1,12 @@
 <script setup>
-/* Escena compuesta de cuadros/ con sus personajes puestos. foe: archivo de luchadores/ · letter: la de la tecla, en las peanas */
+/* Escena compuesta de cuadros/ con sus personajes puestos. foe: archivo de luchadores/ */
 import { computed, inject, ref, useId } from 'vue'
 import { BOXES, cast, PICTURES, uniq } from '../icons.js'
 
-const props = defineProps({ name: { type: String, required: true }, hero: { type: String, default: '' }, foe: { type: String, default: 'enemigo' }, letter: { type: String, default: '' }, run: Boolean })
+const props = defineProps({ name: { type: String, required: true }, hero: { type: String, default: '' }, foe: { type: String, default: 'enemigo' }, run: Boolean })
 const id = useId()
 const mine = inject('hero', ref('lete')) // el de la partida en curso
-const body = computed(() => uniq(cast(PICTURES[props.name], { hero: props.hero || mine.value, foe: props.foe, letter: props.letter }), id))
+const body = computed(() => uniq(cast(PICTURES[props.name], { hero: props.hero || mine.value, foe: props.foe }), id))
 </script>
 
 <template>

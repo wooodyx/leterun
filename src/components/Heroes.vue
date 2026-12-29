@@ -6,13 +6,12 @@ import ChoiceBoard from './ChoiceBoard.vue'
 import Landscape from './Landscape.vue'
 
 const emit = defineEmits(['pick', 'exit'])
-/* de pie sobre las teclas q, w y e, como en la portada */
-const KEYS = { bruma: 'q', lete: 'w', yunque: 'e' }
+/* en el mismo orden que en la portada */
 const all = Object.values(HEROES), top = key => Math.max(...all.map(h => h[key]))
-const options = Object.keys(KEYS).map((id) => {
+const options = ['bruma', 'lete', 'yunque'].map((id) => {
   const h = HEROES[id]
   return {
-    id, hero: id, letter: KEYS[id], title: t(`hero_${id}`), len: 'm', look: 'hero',
+    id, hero: id, title: t(`hero_${id}`), len: 'm', look: 'hero',
     dots: [{ text: t('lives'), n: h.lives, max: top('lives'), tone: 'life' }, { text: t('helpers'), n: h.slots, max: top('slots'), tone: 'help' }],
     power: { icon: h.power, name: t(`h_${h.power}`), desc: `${t(`h_${h.power}_d`)} ${h.uses === 1 ? t('perFight1') : t('perFight', { n: h.uses })}.` },
   }

@@ -27,10 +27,10 @@ export const fighterOf = (kind, zone) => {
 const FIT = { enemigo: [1, 2.6], minijefe: [0.62, 1.6], boss: [0.42, 1] }
 const fitted = (name, i) => `<g transform="scale(${(FIT[name] || FIT.boss)[i]})">${FIGHTERS[name]}</g>`
 /* pone a los personajes en las marcas de una escena o de un paisaje */
-export const cast = (svg, { hero = 'lete', foe = 'enemigo', letter = '' } = {}) => svg
+export const cast = (svg, { hero = 'lete', foe = 'enemigo' } = {}) => svg
   .replace(/<!--(heroe|lete|bruma|yunque) (\w+)-->/g, (_, who, face) => FIGHTERS[`${who === 'heroe' ? hero : who}-${face}`] || FIGHTERS[`${who}-ok`])
   .replace(/<!--corredor (\d)-->/g, (_, n) => FIGHTERS[`corredor-${n}`])
-  .replace('<!--enemigo-->', () => fitted(foe, 0)).replace('<!--boss-->', () => fitted(foe, 1)).replace('<!--letra-->', letter)
+  .replace('<!--enemigo-->', () => fitted(foe, 0)).replace('<!--boss-->', () => fitted(foe, 1))
 
 /* id del juego → archivo de iconos/ */
 export const ICON_OF = {
