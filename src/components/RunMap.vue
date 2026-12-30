@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { tapOnly } from '../engine/keyboard.js'
 import { narrow } from '../engine/narrow.js'
 import { NODES } from '../domain/map.js'
 import { biomeOf, hasExit, reachable } from '../domain/run.js'
@@ -67,7 +68,7 @@ const lines = computed(() => {
 const intro = computed(() => {
   if (props.still) return t('mapNext')
   const { row } = props.run, n = next.value.length
-  if (row < 0 && n > 1) return t('mapStart')
+  if (row < 0 && n > 1) return t(tapOnly.value ? 'mapStartTap' : 'mapStart')
   if (row === last.value - 1) return t(exit.value ? 'mapExit' : 'mapBoss')
   if (row === last.value - 2 && !exit.value) return t('mapLast')
   return n === 1 ? t('mapOne') : t('mapMany', { n })

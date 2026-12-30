@@ -1,8 +1,9 @@
 <script setup>
-/* Opciones que se eligen escribiendo su palabra (o con clic).
+/* Opciones que se eligen escribiendo su palabra (o con clic). Con tapOnly (móvil) solo se tocan: ni palabra ni aviso.
    option: { id, icon, title, desc, price?, why?, len: 's'|'m'|'l'|'b', word?, disabled?, look? }
    Las de look 'row' van en su propia fila, debajo · stack: todas en una columna */
 import { computed, watch } from 'vue'
+import { tapOnly } from '../engine/keyboard.js'
 import { createTyper } from '../engine/typing.js'
 import { draw } from '../domain/words.js'
 import { settings } from '../settings.js'
@@ -24,18 +25,20 @@ const groups = computed(() => props.stack ? [list.value] : [false, true].map(row
 const enabled = () => list.value.filter(o => !o.disabled).map(o => ({ id: o.id, text: o.word }))
 const typer = createTyper({ words: enabled(), onWord: w => emit('pick', w.id) })
 watch(() => props.options, () => { assign(); typer.setWords(enabled()) })
+const onChar = (c) => { if (!tapOnly.value) typer.type(c) }
+watch(tapOnly, () => typer.release())
 watch(() => typer.st.activeId, id => emit('hover', id))
 </script>
 
 <template>
   <div class="options">
-    <KeyCatcher @char="typer.type" @release="typer.release" />
+    <KeyCatcher @char="onChar" @release="typer.release" />
     <div :key="typer.st.shake" class="groups" :class="{ shake: typer.st.shake }">
       <div v-for="g in groups" :key="g[0].id" class="choices" :class="{ stack, rows: g[0].look === 'row', few: g[0].look === 'tall' }">
-        <OptionCard v-for="o in g" :key="o.id" :option="o" :active="typer.st.activeId === o.id" :pos="typer.st.pos" @click="emit('pick', o.id)" @mouseenter="emit('hover', o.id)" @mouseleave="emit('hover', typer.st.activeId)" />
+        <OptionCard v-for="o in g" :key="o.id" :option="tapOnly ? { ...o, word: '' } : o" :active="typer.st.activeId === o.id" :pos="typer.st.pos" @click="emit('pick', o.id)" @mouseenter="emit('hover', o.id)" @mouseleave="emit('hover', typer.st.activeId)" />
       </div>
     </div>
-    <p v-if="hint" class="hint">{{ t('typeToChoose') }}</p>
+    <p v-if="hint && !tapOnly" class="hint">{{ t('typeToChoose') }}</p>
   </div>
 </template>
 

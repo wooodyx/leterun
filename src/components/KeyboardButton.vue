@@ -5,7 +5,7 @@ import { board } from '../engine/keyboard.js'
 import { t } from '../i18n.js'
 import Icon from './Icon.vue'
 
-const show = computed(() => board.touch && !board.open && !board.real && !!board.stack.at(-1)?.tab)
+const show = computed(() => board.touch && !board.open && !board.real && !!board.stack.at(-1)?.keys)
 </script>
 
 <template>
