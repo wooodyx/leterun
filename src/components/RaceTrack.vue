@@ -139,7 +139,7 @@ const place = computed(() => {
 
 <template>
   <section class="page race">
-    <KeyCatcher tab @char="typer.type" @power="usePower" @release="typer.release" />
+    <KeyCatcher v-if="!finished" tab @char="typer.type" @power="usePower" @release="typer.release" />
     <Landscape :zone="3" :dim=".35" />
     <header class="bar">
       <button type="button" class="hud" @click="$emit('exit')">{{ t('back') }}</button>

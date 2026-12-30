@@ -95,7 +95,7 @@ const status = computed(() => {
         <ChoiceBoard :key="String(learned)" class="board" :options="options" @pick="pick" />
       </template>
       <template v-else>
-        <KeyCatcher @char="onChar" />
+        <KeyCatcher keys @char="onChar" />
         <h1 id="accent-title">{{ t('acTry') }}</h1>
         <p>{{ t('acStep', { n: n + 1, of: EXAMPLES.length }) }}</p>
         <KeyWord :key="n" class="word" :text="word" :pos="right ? word.length : at" :bad="!!bad" :shake="typer.st.shake - born" />

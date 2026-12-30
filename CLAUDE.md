@@ -27,11 +27,13 @@ Cada versión que se publica en `main` sube en 1 el último número (0.0.17 → 
 
 - `src/domain/` son reglas y contenido sin interfaz, y es lo que cubren las pruebas. **Todos los números de balance están en `balance.js`.**
 - `src/engine/typing.js` es el motor de escritura que usan todas las pantallas, incluidos los menús (`ChoiceBoard`: se elige escribiendo).
+  En móvil, o en táctil sin teclado físico (`tapOnly`), los menús se eligen solo tocando y no muestran la palabra ni el aviso de escribirla.
 - `src/engine/keyboard.js` es la única entrada de teclado; las pantallas la usan montando `KeyCatcher`. Las letras se leen de un input oculto, no de
   `keydown`, para que funcionen las tildes (tecla muerta en Windows, composición en macOS); espacio, retroceso y Tab sí salen de `keydown`.
 
 - Ese input es uno solo y nunca se destruye: los móviles solo abren el teclado durante un toque, y lo cierran si el campo enfocado desaparece.
-  Cualquier toque lo recupera y, si aun así no está a la vista, sale `KeyboardButton`. Con él abierto, `<html>` lleva `data-keys` y `--seen` (alto libre).
+  En táctil solo se abre donde se juega: `KeyCatcher` con `tab` (combate, contrarreloj, muro, pista de Carrera, Cómo jugar) o `keys` (práctica de tildes).
+  Ahí cualquier toque lo recupera y, si aun así no está a la vista, sale `KeyboardButton`. Con él abierto, `<html>` lleva `data-keys` y `--seen` (alto libre).
 
 ### Reglas de escritura (decididas con el usuario)
 

@@ -1,12 +1,13 @@
-import { nextTick, reactive } from "vue";
+import { computed, nextTick, reactive } from "vue";
 import { DOUBLE_MS } from "../domain/balance.js";
+import { narrow } from "./narrow.js";
 import { createDouble } from "./typing.js";
 
 /* Teclado del juego: un solo input oculto para toda la página. No se destruye al cambiar de pantalla porque los móviles
    cierran el teclado cuando desaparece el campo enfocado, y solo lo vuelven a abrir durante un toque de la persona.
    Las letras se leen del input y no de keydown: así llegan bien las tildes (tecla muerta en Windows, composición en macOS).
    Espacio y retroceso sí salen de keydown, porque macOS e iOS convierten el doble espacio en un punto. */
-const stack = reactive([]); // quién escucha: { tab, emit }. Con varios (pausa encima del combate), solo el último
+const stack = reactive([]); // quién escucha: { tab, keys, emit }. Con varios (pausa encima del combate), solo el último
 const FIELDS = "input, select, textarea";
 const el = Object.assign(document.createElement("input"), {
   className: "catcher",
@@ -30,7 +31,17 @@ export const board = reactive({
   open: false,
   real: false,
 });
+/* menús que se eligen tocando: en móvil, o en táctil mientras no se use un teclado físico */
+export const tapOnly = computed(
+  () => narrow.value || (board.touch && !board.real),
+);
 const focus = () => el.focus({ preventScroll: true });
+/* en táctil, enfocar abre el teclado: solo en las pantallas donde se juega (keys) */
+const attend = () => {
+  const to = stack.at(-1);
+  if (to && (to.keys || !board.touch)) focus();
+  else el.blur();
+};
 
 /* ---------- letras ---------- */
 const onSpace = () => {
@@ -84,7 +95,7 @@ window.addEventListener("keydown", (e) => {
 
 /* ---------- toques ---------- */
 let mouse = true;
-const free = (e) => stack.length && !mouse && !e.target.closest?.(FIELDS);
+const free = (e) => stack.at(-1)?.keys && !mouse && !e.target.closest?.(FIELDS);
 window.addEventListener(
   "pointerdown",
   (e) => {
@@ -101,7 +112,7 @@ window.addEventListener(
   },
   true,
 );
-/* cualquier toque lo recupera. Si se cerró a mano, el input sigue enfocado y hay que soltarlo para que se abra otra vez */
+/* donde se juega, cualquier toque lo recupera. Si se cerró a mano, el input sigue enfocado y hay que soltarlo para que se abra otra vez */
 window.addEventListener(
   "click",
   (e) => {
@@ -140,23 +151,23 @@ if (view) {
 }
 
 /* ---------- quién escucha ---------- */
-export const listen = (tab, emit) => {
+export const listen = ({ tab, keys }, emit) => {
   const id = Symbol("teclado");
   stack.push({
     id,
     tab,
+    keys: keys || tab,
     emit,
     space: createDouble(DOUBLE_MS),
     erase: createDouble(DOUBLE_MS),
   });
-  focus();
+  attend();
   return async () => {
     stack.splice(
       stack.findIndex((s) => s.id === id),
       1,
     );
     await nextTick(); // la pantalla que sigue puede montarse justo después
-    if (stack.length) focus();
-    else el.blur();
+    attend();
   };
 };
