@@ -1,5 +1,5 @@
 <script setup>
-/* Los dos luchadores y sus golpes. attack: carga del ataque enemigo (0..1), que hace crecer el orbe.
+/* Batallas que no son del boss: los dos luchadores y sus golpes. attack: carga del ataque enemigo (0..1), que hace crecer el orbe.
    hits · words · errors: contadores; al cambiar cada uno repite su animación (dos nombres iguales que se alternan) */
 import Fighter from './Fighter.vue'
 
@@ -8,6 +8,7 @@ defineProps({
   hits: { type: Number, default: 0 }, words: { type: Number, default: 0 }, damage: { type: Number, default: 0 }, errors: { type: Number, default: 0 },
   shield: Boolean, frozen: Boolean, end: { type: String, default: '' }, // end: '' · won · lost
 })
+/* el minijefe crece con un aura al cargar por un error y al lanzar su ataque final */
 const alt = (n, name) => (n ? `${name}${n % 2}` : '')
 const FACES = { won: 'feliz', lost: 'mal' }
 </script>
@@ -20,16 +21,15 @@ const FACES = { won: 'feliz', lost: 'mal' }
         <svg v-if="shield && !end" class="bubble" aria-hidden="true" viewBox="-90 -100 180 170"><circle r="74" cy="-4" /><path d="M-54 -30A62 62 0 0 1 -12 -64" /></svg>
       </div>
     </div>
-    <div class="spot foe" :class="{ boss: foe.startsWith('boss'), mini: foe === 'minijefe' }">
+    <div class="spot foe" :class="{ mini: foe === 'minijefe' }">
       <div :class="end === 'lost' ? 'lunge0' : alt(errors, 'lunge')"><div :class="alt(words, 'pain')">
-        <div class="body" :class="{ beaten: end === 'won' }"><Fighter :name="foe" :still="frozen" /></div>
+        <div class="sender" :class="foe === 'minijefe' && (end === 'lost' ? 'on' : alt(errors, 'send'))"><i class="aura" /><div class="body" :class="{ beaten: end === 'won' }"><Fighter :name="foe" :still="frozen" /></div></div>
         <svg v-if="frozen && !end" class="ice" aria-hidden="true" viewBox="-100 -100 200 200" preserveAspectRatio="none"><path class="block" d="M-96 -80l24-18H72l24 18V84L72 98H-72l-24-14z" /><path class="shine" d="M-76 -40l40-44M-76 0l76-84" /></svg>
       </div></div>
     </div>
     <i class="orb" :style="{ transform: `scale(${end === 'won' ? 0 : 0.15 + attack * 1.15})` }" />
     <i class="shot" :class="alt(hits, 'fly')" />
     <b v-if="words" class="damage" :class="alt(words, 'pop')" aria-hidden="true">-{{ damage }}</b>
-    <slot />
   </section>
 </template>
 
@@ -40,7 +40,6 @@ const FACES = { won: 'feliz', lost: 'mal' }
 .me { left: 22%; height: var(--me); transform: translateX(-50%); }
 .foe { left: 73%; height: var(--foe); transform: translateX(-50%); }
 .mini { height: calc(var(--foe) * 1.17); }
-.boss { left: 74%; height: clamp(200px, 42vh, 540px); }
 .spot > div, .foe > div > div, .body { height: 100%; }
 .bubble { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .bubble circle { fill: var(--ice); fill-opacity: .18; stroke: #fff; stroke-width: 5; }
@@ -76,13 +75,14 @@ const FACES = { won: 'feliz', lost: 'mal' }
 @keyframes pop0 { 0% { transform: translateY(20px) scale(.4); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 65% { opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
 @keyframes pop1 { 0% { transform: translateY(20px) scale(.4); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 65% { opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
 @keyframes dance { 50% { transform: translateY(-46px) rotate(8deg); } }
+/* móvil: los tamaños salen del alto de la escena, que es lo que se encoge cuando el teclado deja poco sitio */
 @media (max-width: 600px) {
-  .duel { --me: clamp(100px, 19vh, 160px); --foe: clamp(120px, 25vh, 215px); min-height: 130px; }
-  .me { left: 24%; }
-  .boss { left: 68%; height: min(calc(var(--foe) * 1.12), 100%); }
-  .mini { height: min(calc(var(--foe) * 1.17), 100%); }
-  .orb { width: 90px; height: 90px; }
-  .damage { left: 40%; top: 6%; font-size: 40px; }
-  html[data-keys] .duel { --me: clamp(50px, var(--seen) - 390px, 130px); --foe: clamp(60px, var(--seen) - 376px, 150px); flex: none; min-height: 0; height: clamp(60px, var(--seen) - 376px, 160px); }
+  .duel { --me: min(78%, 150px); --foe: min(92%, 176px); min-height: 40px; }
+  .me { left: 21%; }
+  .foe { left: 76%; }
+  .mini { height: min(101%, 194px); }
+  .orb { left: 37%; bottom: 40%; width: 62px; height: 62px; }
+  .shot { width: 22px; height: 22px; box-shadow: -10px 0 12px #ffd65a, -22px 0 14px rgb(255 138 74 / .7); }
+  .damage { left: 44%; top: 6%; font-size: 36px; }
 }
 </style>

@@ -1,11 +1,14 @@
 <script setup>
 /* Fondo de pantalla completa. Los dibujos (biomas/) van en capas separadas por su marca <!--capa-->: lo que se mueve es una capa entera,
-   y el navegador no repinta el paisaje mientras se escribe. cover: la portada, con el dragón y los tres héroes */
+   y el navegador no repinta el paisaje mientras se escribe. cover: la portada, con el dragón y los tres héroes
+   near: encuadre de cerca para la batalla en móvil; deja el suelo a la altura de los pies */
 import { computed, useId } from 'vue'
 import { cast, LANDS, uniq } from '../icons.js'
 
-const props = defineProps({ zone: { type: Number, default: 1 }, cover: Boolean, dim: { type: Number, default: 0 }, errors: { type: Number, default: 0 } }) // dim: velo (0..1) · errors: al cambiar, el fondo se sacude y destella
+const props = defineProps({ zone: { type: Number, default: 1 }, cover: Boolean, near: Boolean, dim: { type: Number, default: 0 }, errors: { type: Number, default: 0 } }) // dim: velo (0..1) · errors: al cambiar, el fondo se sacude y destella
 const NAMES = { cielo: 'land', rayos: 'rays', nubes: 'clouds', tierra: 'land', boss: 'alive', frente: 'alive' }
+const LEFT = [810, 810, 650, 750, 870, 850, 810] // borde izquierdo de ese encuadre en cada bioma
+const box = computed(() => (props.near ? `${LEFT[props.zone - 1]} 40 500 651` : '0 0 1600 900'))
 const id = useId()
 const layers = computed(() => {
   const [defs, ...parts] = uniq(cast(LANDS[props.cover ? 'inicio' : props.zone], { foe: 'boss-1' }), id).split(/<!--capa (\w+)-->/)
@@ -28,7 +31,7 @@ const embers = computed(() => EMBERS.map(([x, y, w, c], i) => {
   <div class="landscape" aria-hidden="true">
     <div class="ground" :class="errors ? `jolt${errors % 2}` : ''">
       <!-- eslint-disable-next-line vue/no-v-html -- SVG propio, incluido en el proyecto -->
-      <svg v-for="(l, i) in layers" :key="i" :class="NAMES[l.name]" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" v-html="l.svg" />
+      <svg v-for="(l, i) in layers" :key="i" :class="NAMES[l.name]" :viewBox="box" preserveAspectRatio="xMidYMax slice" v-html="l.svg" />
       <i v-for="(e, i) in embers" :key="`e${i}`" class="ember" :class="{ falls }" :style="e" />
     </div>
     <div v-if="dim" class="veil" :style="{ opacity: dim }" />

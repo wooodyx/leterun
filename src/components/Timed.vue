@@ -4,6 +4,7 @@ import { ADVENTURE, RELICS } from '../domain/balance.js'
 import { draw } from '../domain/words.js'
 import { biomeOf, has } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
+import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
 import KeyCatcher from './KeyCatcher.vue'
@@ -43,13 +44,19 @@ useFrame((now, dt) => {
 })
 const seconds = computed(() => Math.ceil(st.left / 1000))
 const count = computed(() => typer.st.words.length)
+/* en móvil el aviso de la próxima palabra va aquí, para que la bandeja sea solo de palabras */
+const tip = computed(() => {
+  if (!st.started) return t('firstKey')
+  if (!narrow.value) return t('timedTip')
+  return count.value < MAX ? t('moreAt', { n: count.value * EVERY }) : t('timedShort')
+})
 const R = 72, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
 </script>
 
 <template>
   <div class="act">
     <KeyCatcher tab @char="onChar" @release="typer.release" />
-    <Landscape :zone="biomeOf(run) + 1" :dim=".25" />
+    <Landscape :zone="biomeOf(run) + 1" :dim=".25" :near="narrow" />
     <section class="top">
       <div class="score"><b>{{ st.words }}</b>{{ t('wordsUnit') }}</div>
       <div class="clock" role="timer" :aria-label="`${seconds} s`">
@@ -59,10 +66,10 @@ const R = 72, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
     </section>
     <main>
       <WordGrid :typer="typer" :cells="count < MAX && count > 1 ? 4 : count">
-        <p v-if="count < MAX" class="more">{{ t('moreAt', { n: count * EVERY }) }}</p>
+        <p v-if="count < MAX && !narrow" class="more">{{ t('moreAt', { n: count * EVERY }) }}</p>
       </WordGrid>
     </main>
-    <p class="hint">{{ t(st.started ? 'timedTip' : 'firstKey') }}</p>
+    <p class="hint">{{ tip }}</p>
   </div>
 </template>
 
@@ -84,5 +91,22 @@ const R = 72, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
 main { display: flex; align-self: center; width: min(1080px, 100%); min-height: 270px; padding: 30px 40px 38px; border-radius: 30px; background: var(--tray-face); box-shadow: var(--tray-shadow); }
 .more { justify-self: center; width: min(100%, 474px); margin: 0; padding: 20px 12px; border: 3px dashed #4f7a84; border-radius: 16px; color: var(--soft); font-size: calc(17px * var(--scale)); text-align: center; }
 @media (max-height: 740px) { main { min-height: 220px; padding: 18px 40px 26px; } }
-@media (max-width: 600px) { .top { gap: 8px; } .score { min-width: 84px; font-size: var(--text-s); } .score b { font-size: 32px; } .clock { width: 140px; } .clock span { font-size: 48px; } main { min-height: 340px; padding: 18px 12px 24px; } html[data-keys] .top { flex: none; height: 96px; } html[data-keys] .clock { width: 90px; } html[data-keys] .clock span { font-size: 32px; } html[data-keys] main { min-height: 0; padding-block: 10px 14px; } .more { padding: 14px; } }
+/* móvil: cuatro filas iguales. La tecla sale del alto libre, para que las cuatro quepan sobre el teclado */
+@media (max-width: 600px) {
+  .top { gap: 8px; min-height: 0; }
+  .score { min-width: 104px; font-size: calc(15px * var(--scale)); line-height: 1.2; }
+  .score b { font-size: 26px; }
+  .clock { width: 130px; }
+  .clock span { font-size: 46px; }
+  main { --row: 57px; flex: none; min-height: 0; height: calc(var(--row) * 4 + 20px); padding: 8px 10px 12px; border-radius: 20px; }
+  main :deep(.words) { gap: 0; }
+  main :deep(.words.n4) { grid-template-rows: repeat(4, 1fr); align-content: stretch; }
+  main :deep(.fit) { --key-top: calc(var(--row) / 1.42); }
+  .hint { font-size: calc(15px * var(--scale)); line-height: 1.3; }
+  /* con texto grande el aviso reserva dos líneas: si cambiara de alto, movería las palabras */
+  html:is(.text-big, .text-huge) .hint { display: grid; place-items: center; height: 2.6em; font-size: 16px; }
+  html[data-keys] .clock { width: clamp(52px, var(--seen) * .17, 80px); }
+  html[data-keys] .clock span { font-size: clamp(20px, var(--seen) * .065, 30px); }
+  html[data-keys] main { --row: clamp(34px, (var(--seen) - 215px) / 4.3, 57px); }
+}
 </style>

@@ -89,11 +89,15 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
   (`zone`, `dim` 0..1). Menús y Carrera usan un bioma fijo (Cómo jugar 6, Ajustes 7, Carrera 3).
 - La batalla es un duelo (`Duel.vue`), pero la lógica de `Battle.vue` no cambió: `mine` baja la vida del enemigo y `foe` carga su ataque. `FoePanel` se dibuja
   en la barra superior con `Teleport` a `#foe-panel`. Los golpes se repiten alternando dos animaciones iguales (`hop0`/`hop1`) y solo mueven `transform` y `opacity`.
+- La pelea del boss es la excepción: misma cuenta, vista como carrera (`BossRace.vue`, con dos `Lane`), y sus textos usan la variante `...Boss` de `i18n.js`.
+  Boss y minijefe crecen con un aura cuando lanzan algo: clases `.sender` y `.aura` en `style.css`.
 - Dibujos en `src/assets/svg/`, cargados en `icons.js`: `luchadores/` (`Fighter`; `fighterOf(tipo, zona)` da el nombre del contrincante), `biomas/` (`Landscape` y
   `BiomeView`, en capas `<!--capa nombre-->`) y `cuadros/` (`Picture`: victoria, tienda, pausa...). `cast()` pone a los personajes en las marcas
   `<!--heroe feliz-->`, `<!--enemigo-->`, `<!--boss-->`, `<!--corredor N-->`: no quitarlas. Los degradados llevan id: pasarlos siempre por `uniq()`.
 - Las partes que se mueven (`.capa`, `.ojos`, `.llama`, `.pa`...) se animan en `style.css` bajo `.alive`. Las de los paisajes van quietas a propósito, para no
   repintar el fondo al escribir.
+- Móvil (hasta 600 px): el diseño está en `public/leterun-diseno-mobile/` (`LEEME.md`, `Movil-*`) y se aplica pantalla por pantalla; por ahora, el combate y los retos. Con el teclado
+  abierto, `.fight` (`Adventure.vue`) mide `--seen` y solo se encoge la escena (`Duel`, `.air` o el reloj de `Timed`). Los poderes son `PowerButton`: se lanzan al tocarlos. `mini` en `status` acorta el aviso a una línea.
 - `OptionCard` tiene un `look` por tipo de opción: `card`, `tall`, `relic`, `hero`, `biome`, `row`, `main` y `next`.
 - Mapa (`RunMap.vue`): el mismo recorrido a lo ancho, o de abajo arriba en móvil (`WIDE` y `TALL`). La última fila es el boss, salvo si hay salida.
 - Ajustes (`settings.js`) pone las clases `text-*` y `motion-*` en `<html>`. Los tamaños de texto se multiplican por `var(--scale)`, y

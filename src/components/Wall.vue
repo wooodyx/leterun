@@ -5,6 +5,7 @@ import { ADVENTURE } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
 import { biomeOf, fallFor } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
+import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
 import ColorBlock from './ColorBlock.vue'
@@ -67,7 +68,7 @@ watch(() => typer.active()?.lane, (lane) => { if (lane != null) heroX.value = xO
 <template>
   <div class="act">
     <KeyCatcher tab @char="onChar" @release="release" />
-    <Landscape :zone="biomeOf(run) + 1" :dim=".28" />
+    <Landscape :zone="biomeOf(run) + 1" :dim=".28" :near="narrow" />
     <section class="air">
       <div class="ground" />
       <div class="me" :style="{ left: `${heroX}%` }"><Fighter :name="`${run.hero}-${st.over ? 'feliz' : 'ok'}`" /></div>
@@ -81,7 +82,7 @@ watch(() => typer.active()?.lane, (lane) => { if (lane != null) heroX.value = xO
       <div class="tally" role="img" :aria-label="`${st.broken} ${t('wallHit')}, ${W.count - st.out} ${t('wallLeft')}`">
         <i v-for="n in W.count" :key="n" :class="{ hit: n <= st.broken, lost: n > W.count - st.gone }" />
       </div>
-      <p>{{ t(st.started ? 'wallTip' : 'wallStart') }}</p>
+      <p>{{ t(st.started ? 'wallTip' : narrow ? 'wallShort' : 'wallStart') }}</p>
       <b class="gold"><Icon name="coins" :size="24" />+{{ coins }}</b>
     </footer>
   </div>
@@ -95,5 +96,5 @@ watch(() => typer.active()?.lane, (lane) => { if (lane != null) heroX.value = xO
 .spot { position: absolute; }
 .tally { grid-template-columns: repeat(6, 22px); }
 .gold { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
-@media (max-width: 600px) { .fall { font-size: 18px; } .tally { grid-template-columns: repeat(6, 16px); } html[data-keys] .air { flex: none; min-height: 140px; height: calc(var(--seen) - 190px); } }
+@media (max-width: 600px) { .air { min-height: 120px; } .ground { inset-inline: -12px; height: 8px; } .me { height: min(34%, 100px); } .fall { font-size: 18px; } .tally { grid-template-columns: repeat(6, 13px); } }
 </style>
