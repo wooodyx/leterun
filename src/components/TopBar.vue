@@ -25,7 +25,7 @@ defineEmits(['pause', 'bag'])
     <div class="side">
       <span class="hud coins" role="img" :aria-label="`${t('coins')}: ${coins}`"><Icon name="coins" :size="21" />{{ coins }}</span>
       <button type="button" class="hud bag" :aria-label="t('bagTitle')" @click="$emit('bag')"><Icon name="bag" :size="24" /><span>{{ t('bagTitle') }}</span> <kbd>Alt</kbd></button>
-      <button type="button" class="hud pause" @click="$emit('pause')">{{ t('pause') }} <kbd>Esc</kbd></button>
+      <button type="button" class="hud pause" :aria-label="t('pause')" @click="$emit('pause')"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="currentColor" /></svg><span>{{ t('pause') }}</span> <kbd>Esc</kbd></button>
     </div>
   </header>
 </template>
@@ -46,20 +46,23 @@ defineEmits(['pause', 'bag'])
 .side { display: flex; justify-content: flex-end; gap: 10px; }
 .side > * { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 14px; white-space: nowrap; }
 .side kbd { margin: 0; }
+.pause svg { display: none; }
 .coins { color: var(--accent); font: 700 19px/1.2 var(--mono); }
 @media (max-width: 1000px) {
   .bar { grid-template-columns: 1fr auto; gap: 10px 8px; }
   .mid { grid-row: 2; grid-column: 1 / -1; justify-self: center; }
 }
 @media (max-width: 600px) {
-  .bar { padding: 12px 14px 10px; }
+  .bar { gap: 9px 7px; padding: 8px 12px 9px; }
   .mid { justify-self: stretch; }
-  .hero { gap: 8px; padding: 6px 10px 8px 8px; border-radius: 15px; }
+  .hero { gap: 8px; height: 42px; padding: 0 11px 0 5px; border-radius: 14px; }
   .face { width: 34px; height: 34px; border-width: 2px; }
-  .face .fighter { height: 48px; margin: -6px 0 0 -10px; }
-  .name, .relics, .bag span, .side kbd { display: none; }
-  .side { gap: 8px; }
-  .side > * { min-height: 46px; padding: 0 11px; }
+  .face .fighter { height: 48px; margin: -12px 0 0 -10px; }
+  .hero .lives { display: flex; }
+  .name, .relics, .side button span, .side kbd { display: none; }
+  .pause svg { display: block; }
+  .side { gap: 7px; }
+  .side > * { min-height: 42px; padding: 0 10px; border-radius: 13px; }
   .coins { font-size: 16px; }
   .title { font-size: 18px; }
   .title small { display: inline; margin-left: 8px; }

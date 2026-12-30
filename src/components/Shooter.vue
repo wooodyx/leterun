@@ -123,6 +123,7 @@ p.ok { color: var(--ok); font-weight: 650; }
   .fall { font-size: 17px; }
   .tally { grid-template-columns: repeat(8, 15px); gap: 4px; }
   html[data-keys] .shooter { --boss: 90px; --me: 54px; }
-  html[data-keys] .air { flex: none; min-height: 190px; height: calc(var(--seen) - 300px); }
+  html[data-keys] .shooter { gap: 9px; min-height: 0; }
+  html[data-keys] .air { min-height: 150px; }
 }
 </style>

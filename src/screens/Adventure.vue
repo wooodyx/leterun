@@ -220,7 +220,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   <Heroes v-else-if="stage.kind === 'hero'" @pick="show('route', { hero: $event })" @exit="emit('exit')" />
   <Biomes v-else-if="stage.kind === 'route'" @pick="begin" @exit="show('hero')" />
   <template v-else>
-    <section class="adventure" :inert="!!over">
+    <section class="adventure" :class="{ fight: stage.kind === 'battle' }" :inert="!!over">
       <TopBar :hero="run.hero" :title="place.title" :sub="place.sub" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">
         <template v-if="stage.kind === 'battle'" #default><div id="foe-panel" /></template>
       </TopBar>
@@ -242,5 +242,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
 
 <style scoped>
 .adventure { position: relative; overflow-x: clip; display: flex; flex-direction: column; min-height: 100vh; }
+/* batalla en móvil: justo el alto que deja libre el teclado */
+@media (max-width: 600px) { html[data-keys] .fight { position: fixed; inset: var(--off) 0 auto; height: var(--seen); min-height: 0; overflow-y: auto; overscroll-behavior: contain; } }
 .over { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: var(--bg); }
 </style>

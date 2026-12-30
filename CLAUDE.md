@@ -94,6 +94,8 @@ npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese text
   `<!--heroe feliz-->`, `<!--enemigo-->`, `<!--boss-->`, `<!--corredor N-->`: no quitarlas. Los degradados llevan id: pasarlos siempre por `uniq()`.
 - Las partes que se mueven (`.capa`, `.ojos`, `.llama`, `.pa`...) se animan en `style.css` bajo `.alive`. Las de los paisajes van quietas a propósito, para no
   repintar el fondo al escribir.
+- Móvil (hasta 600 px): el diseño está en `public/leterun-diseno-mobile/` (`LEEME.md`, `Movil-*`) y se aplica pantalla por pantalla; por ahora, la batalla. Con el teclado
+  abierto, `.fight` (`Adventure.vue`) mide `--seen` y solo se encoge la escena (`Duel`). Los poderes son `PowerButton`: se lanzan al tocarlos. `mini` en `status` acorta el aviso a una línea.
 - `OptionCard` tiene un `look` por tipo de opción: `card`, `tall`, `relic`, `hero`, `biome`, `row`, `main` y `next`.
 - Mapa (`RunMap.vue`): el mismo recorrido a lo ancho, o de abajo arriba en móvil (`WIDE` y `TALL`). La última fila es el boss, salvo si hay salida.
 - Ajustes (`settings.js`) pone las clases `text-*` y `motion-*` en `<html>`. Los tamaños de texto se multiplican por `var(--scale)`, y

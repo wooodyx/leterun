@@ -10,7 +10,7 @@ const lit = computed(() => (props.hit && !props.n ? total : props.n))
 </script>
 
 <template>
-  <div class="combo" :class="{ hit }" role="img" :aria-label="t('comboOf', { n: lit, total })">{{ t('combo') }}<i v-for="k in total" :key="k" :class="{ on: k <= lit }" /></div>
+  <div class="combo" :class="{ hit }" role="img" :aria-label="t('comboOf', { n: lit, total })"><span>{{ t('combo') }}</span><i v-for="k in total" :key="k" :class="{ on: k <= lit }" /></div>
 </template>
 
 <style scoped>
@@ -18,5 +18,6 @@ const lit = computed(() => (props.hit && !props.n ? total : props.n))
 i { width: 18px; height: 18px; border-radius: 6px; background: var(--bar-empty); box-shadow: 0 0 0 2px #5c95a0; }
 i:first-of-type { margin-left: 4px; }
 .on { background: var(--ok); }
+@media (max-width: 600px) { .combo { gap: 5px; } span { display: none; } i { width: 14px; height: 14px; border-radius: 4px; } i:first-of-type { margin-left: 2px; } }
 .hit { color: var(--ok); font-weight: 650; }
 </style>

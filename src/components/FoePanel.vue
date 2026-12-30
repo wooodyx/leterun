@@ -21,5 +21,11 @@ b { color: var(--ink); font: 700 21px/1.1 var(--mono); }
 .bar i { position: absolute; inset: 0; border-radius: 9px; }
 .life i { background: var(--bar-life); transition: transform .18s linear; }
 .attack i { background: var(--bar-attack); }
-@media (max-width: 600px) { .panel { width: 100%; padding: 7px 16px 11px; } b { font-size: 18px; } }
+@media (max-width: 600px) {
+  .panel { grid-template: auto auto / fit-content(42%) 1fr 1fr; grid-auto-flow: column; gap: 3px 12px; width: 100%; padding: 6px 13px 9px; border-radius: 14px; font-size: 14px; line-height: 1.2; }
+  .top { grid-row: span 2; grid-column: auto; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; min-width: 0; min-height: 0; }
+  .top :slotted(span) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  b { font-size: 16px; }
+  .bar { height: 12px; }
+}
 </style>

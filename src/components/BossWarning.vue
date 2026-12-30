@@ -29,5 +29,12 @@ small { font-size: calc(17px * var(--scale)); }
 i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--key-ink); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @keyframes come { from { transform: translate(-50%, -50%) scale(.7); } }
-@media (max-width: 600px) { .warning { top: 8px; gap: 12px; padding: 8px 14px 13px 12px; transform: translate(-50%, 0); animation: none; } .warning .icon { width: 36px; height: 36px; } b { font-size: calc(19px * var(--scale)); } small { font-size: var(--text-s); } }
+/* móvil: del lado del héroe, para que el boss se siga viendo */
+@media (max-width: 600px) {
+  .warning { left: 0; top: 2px; max-width: 200px; padding: 7px 12px 11px; transform: none; animation: none; }
+  .warning .icon { display: none; }
+  b { font-size: calc(16px * var(--scale)); }
+  small { font-size: calc(14px * var(--scale)); line-height: 1.2; }
+  html[data-keys] .alarm { bottom: auto; height: var(--seen); }
+}
 </style>

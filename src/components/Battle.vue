@@ -6,6 +6,7 @@ import { ADVENTURE, HELPERS, HEROES } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
 import { biomeOf, has, slotsOf, spendHelper } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
+import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
 import { fighterOf } from '../icons.js'
 import { settings } from '../settings.js'
@@ -20,6 +21,7 @@ import KeyCatcher from './KeyCatcher.vue'
 import KeyWord from './KeyWord.vue'
 import KeyTitle from './KeyTitle.vue'
 import Landscape from './Landscape.vue'
+import PowerButton from './PowerButton.vue'
 import Shooter from './Shooter.vue'
 
 const props = defineProps({
@@ -127,6 +129,12 @@ const useHelper = () => {
     case 'ice': st.ice += HELPERS.ice.ms; break
   }
 }
+/* en móvil se lanza al tocarlo: no hay Tab para elegir */
+const fire = (id) => {
+  if (!ready.value.some(h => h.id === id)) return
+  sel.value = id
+  useHelper()
+}
 /* ---------- poderes del boss: avisa y lanza ---------- */
 const B = ADVENTURE.boss
 const result = ref(null) // { id, blocked }: lo último que pasó, mientras se muestra
@@ -215,7 +223,9 @@ const phrase = computed(() => {
   const n = starts.findLastIndex(s => s <= current.value.i)
   const at = current.value.i
   const join = (from, to = count.value) => tokens.slice(from, to).filter((_, i) => !blocks[from + i]).join(sep) // los bloques no son parte de la frase
-  return { n, before: join(starts[n], at), now: blocks[at] ? '' : st.ink > 0 ? current.value.text.replace(/./gu, (c, i) => (i > current.value.pos ? '•' : c)) : current.value.text, after: join(at + 1, starts[n + 1]) }
+  /* en móvil va en una línea, con una sola palabra antes: así la que se escribe siempre se ve */
+  const from = narrow.value ? Math.max(starts[n], at - 1) : starts[n]
+  return { n, before: join(from, at), now: blocks[at] ? '' : st.ink > 0 ? current.value.text.replace(/./gu, (c, i) => (i > current.value.pos ? '•' : c)) : current.value.text, after: join(at + 1, starts[n + 1]) }
 })
 /* a la derecha del nombre del enemigo; el boss lleva ahí el combo */
 const label = computed(() => {
@@ -236,37 +246,41 @@ const slots = computed(() => {
   while (list.length < slotsOf(props.run)) list.push({ id: '' })
   return list
 })
+/* fila de botones en móvil: cada ayuda conserva su sitio aunque se gaste, para no tocar otra por error */
+const kit = props.run.helpers.map(h => h.id)
+const buttons = computed(() => [pocket.value, ...kit.map(id => ({ id, uses: 0, active: id === 'shield' && st.shield > 0, ...slots.value.find(h => h.id === id) }))])
 const shortDesc = id => t(`hs_${id === 'skip' && boss ? 'skipBoss' : id}`)
 
 const release = () => { bad.value = null; typer.release() }
 const secs = ms => Math.max(0, ms / 1000).toFixed(1).replace('.', settings.lang === 'es' ? ',' : '.')
 const quote = c => (/[\p{L}\p{N}]/u.test(c) ? c : `"${c}"`)
-/* aviso bajo la palabra: { a: en negrita, b, tone } */
+/* aviso bajo la palabra: { a: en negrita, b, tone }. mini: lo que cambia en móvil, donde cabe una línea */
 const status = computed(() => {
   if (st.over) return {} // lo dice el título en teclas
   if (bad.value) {
     const { typed, need, by } = bad.value
     if (props.strict && !by && !walled(st.index)) return { a: t('strictMiss'), tone: 'bad' }
-    return { a: t('missA', { bad: quote(typed), c: quote(need) }), b: t(by || 'missB'), tone: 'bad' }
+    return { a: t('missA', { bad: quote(typed), c: quote(need) }), b: t(by || 'missB'), tone: 'bad', mini: by ? { a: '' } : { b: '' } }
   }
   if (st.hitMs > 0) return { a: t('comboA'), b: t('comboB', { n: ADVENTURE.combo.back }), tone: 'ok' }
   if (idle.value) return { b: t('mistNo') }
   if (st.guard > 0) return { a: t('guardA', { n: secs(st.guard) }), b: t('guardB'), tone: 'good', live: true }
   if (blocks[current.value.i]) return { a: t('blockA'), b: t(walled(current.value.i) ? 'wallNote' : 'blockB'), tone: 'good' }
   if (st.ink > 0) return { a: t('inkA', { n: secs(st.ink) }), b: t('inkB'), tone: 'bad', live: true }
-  if (st.rush > 0) return { a: t('rushA', { n: secs(st.rush) }), b: t('rushB'), tone: 'bad', live: true }
-  if (!st.started) return { a: t('startA', { c: quote(current.value.text[0]) }), b: t('startB') }
-  if (st.ice > 0 && st.wait <= 0) return { a: t('iceA', { n: secs(st.ice) }), b: st.shield ? t('iceB') : '', tone: 'cold', live: true }
+  if (st.rush > 0) return { a: t('rushA', { n: secs(st.rush) }), b: t('rushB'), tone: 'bad', live: true, mini: { b: '' } }
+  if (!st.started) return { a: t('startA', { c: quote(current.value.text[0]) }), b: t('startB'), mini: { b: '' } }
+  if (st.ice > 0 && st.wait <= 0) return { a: t('iceA', { n: secs(st.ice) }), b: st.shield ? t('iceB') : '', tone: 'cold', live: true, mini: { b: '' } }
   if (st.shield) return { b: t('shieldOn') }
   if (st.wait > 0) return { b: t(st.foe > 0 ? 'waitB' : 'waitA', { n: secs(st.wait) }), live: true }
-  return props.strict ? { a: t('strictA'), b: t('strictB'), tone: 'bad' } : {}
+  return props.strict ? { a: t('strictA'), b: t('strictB'), tone: 'bad', mini: { a: '', b: t('strictShort') } } : {}
 })
+const line = computed(() => (narrow.value ? { ...status.value, ...status.value.mini } : status.value))
 </script>
 
 <template>
   <div class="battle">
     <KeyCatcher tab @char="onChar" @power="useHelper" @release="release" @cycle="cycle" />
-    <Landscape :zone="zone" :errors="fx.errors" />
+    <Landscape :zone="zone" :errors="fx.errors" :near="narrow" />
     <Teleport defer to="#foe-panel">
       <FoePanel :name="foeName" :life="1 - mine" :attack="foe"><Combo v-if="boss" :n="st.combo" :hit="st.hitMs > 0" /><span v-else>{{ label }}</span></FoePanel>
     </Teleport>
@@ -275,14 +289,17 @@ const status = computed(() => {
       <BossWarning v-if="warning" v-bind="warning" />
     </Duel>
     <div v-show="!st.shots" class="tray">
-      <KeyTitle v-if="end" class="result" :text="t(end)" :look="st.won ? 'win' : 'fall'" :max="68" :level="2" />
+      <KeyTitle v-if="end" class="result" :text="t(end)" :look="st.won ? 'win' : 'fall'" :max="narrow ? 36 : 68" :level="2" />
       <div v-else-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake - born" /></div>
       <KeyWord v-else :key="current.i" fx :text="current.text" :pos="current.pos" :bad="!!bad" :inked="st.ink > 0" :strict="strict" :shake="typer.st.shake - born" />
       <p class="text" :class="{ small: strict }"><span class="past">{{ phrase.before }}</span>{{ phrase.before && sep }}<span class="now">{{ phrase.now }}</span>{{ phrase.after && sep }}{{ phrase.after }}</p>
       <!-- los segundos que corren no se anuncian: cambian diez veces por segundo -->
-      <p class="note" :role="status.live ? undefined : 'status'"><b v-if="status.a" :class="status.tone">{{ status.a }}</b> {{ status.b }}</p>
+      <p class="note" :role="line.live ? undefined : 'status'"><b v-if="line.a" :class="line.tone">{{ line.a }}</b> {{ line.b }}</p>
     </div>
-    <div v-show="!st.shots" class="hud belt">
+    <div v-if="narrow" v-show="!st.shots" class="powers">
+      <PowerButton v-for="b in buttons" :id="b.id" :key="b.id" :uses="b.uses" :selected="b.selected" :active="b.active" :desc="shortDesc(b.id)" :small="buttons.length > 3" @fire="fire(b.id)" />
+    </div>
+    <div v-else v-show="!st.shots" class="hud belt">
       <HelperCard v-bind="pocket" :desc="shortDesc(pocket.id)" hero />
       <HelperCard v-for="(h, i) in slots" :id="h.id" :key="h.id || i" :uses="h.uses" :desc="h.id && shortDesc(h.id)" :selected="h.selected" :active="h.active" />
       <p class="tips"><span><b>{{ t('fireKey') }}</b> {{ t('beltFire') }}</span><span><b class="tab">Tab</b> {{ t('beltTab') }}</span></p>
@@ -323,13 +340,21 @@ const status = computed(() => {
   .tips { display: none; }
   .fire { display: block; flex: 1 0 100%; margin: 2px 0 4px; color: var(--soft); font-size: var(--text-s); text-align: center; }
 }
+/* móvil: con el teclado abierto todo cabe en el alto libre (Adventure.vue) y solo la escena se encoge */
 @media (max-width: 600px) {
-  .battle { padding: 0 14px 20px; gap: 12px; }
-  .tray { --key-max: 46px; gap: 8px; padding: 14px 10px 14px; border-radius: 24px; }
-  .text, .text.small { font-size: var(--text-l); line-height: 1.4; }
-  /* siempre dos líneas: si cambiara de alto, movería la palabra */
-  .note { min-height: 2.8em; font-size: var(--text-s); }
-  html[data-keys] .battle { justify-content: flex-start; gap: 8px; }
-  html[data-keys] .tray { padding: 8px 10px 10px; gap: 4px; }
+  .battle { gap: 9px; min-height: 0; padding: 0 12px 14px; }
+  .tray { flex: none; gap: 5px; padding: 8px 10px 9px; border-radius: 20px; box-shadow: inset 0 2px 0 #5c95a0, 0 6px 0 #06151a; }
+  .text, .text.small { width: 100%; padding-bottom: 4px; overflow: hidden; font-size: calc(16px * var(--scale)); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+  /* la tecla no crece con el tamaño del texto: el ancho ya la limita */
+  .tray :deep(.fit) { --key-top: 42px; }
+  .wall, .result { height: 59px; }
+  .wall { font-size: 26px; }
+  .now { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  /* alto fijo: si cambiara, movería la palabra */
+  .note { height: 1.35em; min-height: 0; font-size: calc(14px * var(--scale)); line-height: 1.35; }
+  html:is(.text-big, .text-huge) .note { height: 2.7em; font-size: 16px; }
+  .powers { position: relative; display: flex; flex: none; gap: 9px; width: 100%; padding-bottom: 5px; }
 }
+/* teclado cerrado: sitio para el botón que lo abre */
+@media (max-width: 600px) and (pointer: coarse) { html:not([data-keys]) .battle { padding-bottom: 92px; } }
 </style>

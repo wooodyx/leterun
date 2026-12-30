@@ -76,13 +76,15 @@ const FACES = { won: 'feliz', lost: 'mal' }
 @keyframes pop0 { 0% { transform: translateY(20px) scale(.4); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 65% { opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
 @keyframes pop1 { 0% { transform: translateY(20px) scale(.4); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 65% { opacity: 1; } 100% { transform: translateY(-70px); opacity: 0; } }
 @keyframes dance { 50% { transform: translateY(-46px) rotate(8deg); } }
+/* móvil: los tamaños salen del alto de la escena, que es lo que se encoge cuando el teclado deja poco sitio */
 @media (max-width: 600px) {
-  .duel { --me: clamp(100px, 19vh, 160px); --foe: clamp(120px, 25vh, 215px); min-height: 130px; }
-  .me { left: 24%; }
-  .boss { left: 68%; height: min(calc(var(--foe) * 1.12), 100%); }
-  .mini { height: min(calc(var(--foe) * 1.17), 100%); }
-  .orb { width: 90px; height: 90px; }
-  .damage { left: 40%; top: 6%; font-size: 40px; }
-  html[data-keys] .duel { --me: clamp(50px, var(--seen) - 390px, 130px); --foe: clamp(60px, var(--seen) - 376px, 150px); flex: none; min-height: 0; height: clamp(60px, var(--seen) - 376px, 160px); }
+  .duel { --me: min(78%, 150px); --foe: min(92%, 176px); min-height: 40px; }
+  .me { left: 21%; }
+  .foe { left: 76%; }
+  .mini { height: min(101%, 194px); }
+  .boss { left: 70%; height: min(113%, 217px); }
+  .orb { left: 37%; bottom: 40%; width: 62px; height: 62px; }
+  .shot { width: 22px; height: 22px; box-shadow: -10px 0 12px #ffd65a, -22px 0 14px rgb(255 138 74 / .7); }
+  .damage { left: 44%; top: 6%; font-size: 36px; }
 }
 </style>

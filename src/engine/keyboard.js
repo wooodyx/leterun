@@ -127,9 +127,15 @@ const measure = () => {
   if (board.open) board.real = false;
   document.documentElement.toggleAttribute("data-keys", board.open);
   document.documentElement.style.setProperty("--seen", `${Math.round(tall)}px`);
+  /* iOS desplaza lo visible dentro de la página en vez de encoger la página */
+  document.documentElement.style.setProperty(
+    "--off",
+    `${view.scale > 1 ? 0 : Math.round(view.offsetTop)}px`,
+  );
 };
 if (view) {
   view.addEventListener("resize", measure);
+  view.addEventListener("scroll", measure);
   measure();
 }
 
