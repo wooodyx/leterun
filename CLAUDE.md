@@ -18,6 +18,11 @@ npx vitest run tests/race.test.js    # un archivo
 npx vitest run -t "hielo"            # las pruebas cuyo nombre contiene ese texto
 ```
 
+## Versión
+
+Cada versión que se publica en `main` sube en 1 el último número (0.0.17 → 0.0.18), en `package.json` y `package-lock.json`, dentro del mismo cambio:
+`npm version patch --no-git-tag-version`. No confundir con `VERSION` de `net/room.js`, que es la compatibilidad entre salas.
+
 ## Arquitectura
 
 - `src/domain/` son reglas y contenido sin interfaz, y es lo que cubren las pruebas. **Todos los números de balance están en `balance.js`.**

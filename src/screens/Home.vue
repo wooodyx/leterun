@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { version } from '../../package.json'
 import { slim } from '../engine/narrow.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
@@ -38,6 +39,7 @@ const TILT = [[6, -4], [-2, 2], [3, -2], [-4, 3], [2, -3], [-5, 3], [4, -2]]
     <main>
       <div>
         <h1 aria-label="Leterun"><span v-for="(c, i) in 'leterun'" :key="i" aria-hidden="true" :style="{ transform: `translateY(${TILT[i][0]}px) rotate(${TILT[i][1]}deg)` }">{{ c }}</span></h1>
+        <p class="version">v{{ version }}</p>
         <p class="tagline">{{ t('tagline') }}</p>
       </div>
       <Picture v-if="slim" class="cast" name="inicio-movil" foe="boss-1" />
@@ -49,20 +51,22 @@ const TILT = [[6, -4], [-2, 2], [3, -2], [-4, 3], [2, -3], [-5, 3], [4, -2]]
 <style scoped>
 .home { --logo: 70px; justify-content: center; }
 .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgb(6 18 25 / .86) 0, rgb(6 18 25 / .62) 30%, rgb(6 18 25 / 0) 52%); }
-main { display: flex; flex-direction: column; gap: clamp(20px, 4vh, 44px); width: min(500px, 100%); margin-left: clamp(16px, 4vw, 100px); }
+main { display: flex; flex-direction: column; gap: clamp(16px, 3vh, 44px); width: min(500px, 100%); margin-left: clamp(16px, 4vw, 100px); }
 h1 { display: flex; gap: 5px; margin: 0; font: 700 calc(var(--logo) * .7)/1 var(--mono); text-align: center; }
 h1 span { width: var(--logo); height: calc(var(--logo) * 1.12); border-radius: calc(var(--logo) * .2); background: var(--key-face); color: var(--key-ink); box-shadow: inset 0 3px 0 #fff, 0 calc(var(--logo) * .15) 0 var(--key-side), 0 calc(var(--logo) * .19) 0 var(--key-low), 0 24px 20px rgb(2 9 13 / .55); line-height: calc(var(--logo) * 1.05); }
 h1 span:nth-child(5) { background: var(--next-face); box-shadow: inset 0 3px 0 #fff8dc, 0 calc(var(--logo) * .15) 0 var(--next-side), 0 calc(var(--logo) * .19) 0 var(--next-low), 0 0 46px rgb(255 214 90 / .6); }
 h1 span:nth-child(6) { background: var(--bad-face); box-shadow: inset 0 3px 0 #ffc9bc, 0 calc(var(--logo) * .15) 0 var(--bad-side), 0 calc(var(--logo) * .19) 0 var(--bad-low), 0 0 40px rgb(255 107 87 / .5); }
-.tagline { margin: 28px 0 0; font-size: calc(21px * var(--scale)); text-shadow: var(--lift); }
+.version { margin: 20px 0 0; color: var(--soft); font: 600 var(--text-s)/1.3 var(--mono); text-shadow: var(--lift); }
+.tagline { margin: 2px 0 0; font-size: calc(21px * var(--scale)); text-shadow: var(--lift); }
 .menu :deep(.hint) { text-align: left; }
-@media (max-height: 740px) { .home { --logo: 60px; } main { gap: 18px; } .tagline { margin-top: 20px; } }
+@media (max-height: 740px) { .home { --logo: 60px; } main { gap: 18px; } .version { margin-top: 18px; } }
 @media (max-width: 900px) {
   .scrim { background: linear-gradient(rgb(6 18 25 / .35), rgb(6 18 25 / .1) 30%, rgb(6 18 25 / .72) 62%); }
   .home { --logo: min(64px, 12.4vw); justify-content: flex-start; }
   main { gap: 14px; margin: 0 auto; }
   h1 { justify-content: center; padding-top: 10px; }
-  .tagline { margin-top: 20px; text-align: center; }
+  .version { margin-top: 18px; text-align: center; }
+  .tagline { text-align: center; }
   .cast { width: min(100%, 46vh); margin: 0 auto; }
   .menu :deep(.hint) { text-align: center; }
 }
