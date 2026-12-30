@@ -1,8 +1,9 @@
 <script setup>
-/* La pelea contra el boss, vista como carrera: el boss por el carril de atrás y el héroe por el de delante; gana quien llega primero a la meta.
+/* Todo combate se ve como una carrera: el contrincante por el carril de atrás y el héroe por el de delante; gana quien llega primero a la meta.
    mine · theirs: avance de cada uno (0..1) · marks: puntos donde el boss lanza un poder
    casting: avisa o acaba de lanzar un poder, y crece con un aura (.sender, en style.css)
-   hits · errors · combos: contadores; al cambiar cada uno repite su animación (dos nombres iguales que se alternan) */
+   hits · errors · combos: contadores; al cambiar cada uno repite su animación (dos nombres iguales que se alternan).
+   El minijefe no tiene poderes: su aura sale al avanzar por un error y al ganar */
 import { computed } from 'vue'
 import { t } from '../i18n.js'
 import Fighter from './Fighter.vue'
@@ -15,16 +16,21 @@ const props = defineProps({
   shield: Boolean, frozen: Boolean, running: Boolean, rush: Boolean, casting: Boolean, end: { type: String, default: '' }, // end: '' · won · lost
 })
 const alt = (n, name) => (n ? `${name}${n % 2}` : '')
+const big = computed(() => props.foe.split('-')[0]) // enemigo · minijefe · boss: cada uno con su tamaño
+const aura = computed(() => {
+  if (big.value !== 'minijefe') return props.casting && !props.end ? 'on' : ''
+  return props.end === 'lost' ? 'on' : alt(props.errors, 'send')
+})
 const FACES = { won: 'feliz', lost: 'mal' }
-/* el aviso sale en el lado donde no está el boss */
+/* el aviso sale en el lado donde no está el contrincante */
 const side = computed(() => (props.theirs < 0.5 ? 'right' : 'left'))
 </script>
 
 <template>
   <section class="track">
-    <Lane class="foe" :name="name" :p="theirs" :color="1">
+    <Lane class="foe" :class="big" :name="name" :p="theirs" :color="1">
       <div :class="alt(combos, 'back')"><div :class="alt(errors, 'dash')">
-        <div class="sender" :class="{ on: casting && !end }"><i class="aura" /><div class="body" :class="{ beaten: end === 'won', gallop: running && !frozen && !end, fast: rush }"><Fighter :name="foe" :still="frozen" /></div></div>
+        <div class="sender" :class="aura"><i class="aura" /><div class="body" :class="{ beaten: end === 'won', gallop: running && !frozen && !end, fast: rush }"><Fighter :name="foe" :still="frozen" /></div></div>
         <svg v-if="rush && !frozen && !end" class="wind" aria-hidden="true" viewBox="-310 -225 620 500"><path d="M-300 -60h-150M-280 40h-210M-300 140h-130" /></svg>
         <svg v-if="frozen && !end" class="ice" aria-hidden="true" viewBox="-100 -100 200 200" preserveAspectRatio="none"><path class="block" d="M-96 -80l24-18H72l24 18V84L72 98H-72l-24-14z" /><path class="shine" d="M-76 -40l40-44M-76 0l76-84" /></svg>
       </div></div>
@@ -47,6 +53,8 @@ const side = computed(() => (props.theirs < 0.5 ? 'right' : 'left'))
 .way :deep(:is(.name, .note)) { display: none; }
 .foe { bottom: calc(var(--rail) * 1.15); }
 .me { bottom: 0; }
+.enemigo { --boss: clamp(48px, 56cqh, 200px); }
+.minijefe { --boss: clamp(60px, 68cqh, 290px); }
 .foe :deep(.runner) { height: var(--boss); }
 .me :deep(.runner) { height: var(--hero); }
 .foe :deep(.runner > div), .foe :deep(.runner > div > div), .me :deep(.runner > div), .body { position: relative; height: 100%; }
@@ -83,6 +91,8 @@ const side = computed(() => (props.theirs < 0.5 ? 'right' : 'left'))
 @keyframes back1 { 30% { transform: translateX(-34px) rotate(-9deg); opacity: .7; } }
 @media (max-width: 600px) {
   .track { --boss: clamp(44px, 74cqh, 170px); --hero: clamp(30px, 48cqh, 92px); --rail: clamp(12px, 17cqh, 32px); min-height: 40px; }
+  .enemigo { --boss: clamp(34px, 58cqh, 112px); }
+  .minijefe { --boss: clamp(42px, 72cqh, 150px); }
   .way { padding: 0 4px 0 40px; }
   .say { width: 56%; }
 }
