@@ -6,6 +6,7 @@ import { ADVENTURE } from '../domain/balance.js'
 import { fallFor } from '../domain/run.js'
 import { draw } from '../domain/words.js'
 import { createTyper } from '../engine/typing.js'
+import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
 import { t } from '../i18n.js'
 import ColorBlock from './ColorBlock.vue'
@@ -72,7 +73,7 @@ useFrame((now, dt) => {
 })
 const tip = computed(() => {
   if (st.end) return t('shotsEnd', { n: st.down, total: S.count })
-  return st.note === 'combo' ? `${t('comboA')} ${t('comboB', { n: ADVENTURE.combo.back })}` : t(st.note || 'shotsTip')
+  return st.note === 'combo' ? `${t('comboA')} ${t('comboB', { n: ADVENTURE.combo.back })}` : t(st.note || (narrow.value ? 'shotsShort' : 'shotsTip'))
 })
 const face = computed(() => { if (st.note === 'shotsHit') return 'mal'; return st.end ? 'feliz' : 'ok' })
 </script>
@@ -81,7 +82,7 @@ const face = computed(() => { if (st.note === 'shotsHit') return 'mal'; return s
   <div class="shooter">
     <KeyCatcher tab @char="onChar" @release="release" />
     <section class="air">
-      <div class="boss" :style="{ left: `${xOf(st.lane)}%` }"><Fighter :name="foe" /></div>
+      <div class="boss" :style="{ left: `${xOf(st.lane)}%` }"><div class="sender" :class="st.out && `send${st.out % 2}`"><i class="aura" /><Fighter :name="foe" /></div></div>
       <div class="me" :class="{ hurt: st.note === 'shotsHit' }" :style="{ left: `${st.hero}%` }"><Fighter :name="`${run.hero}-${face}`" /><svg v-if="shield" class="bubble" aria-hidden="true" viewBox="-90 -100 180 170"><circle r="74" cy="-4" /></svg></div>
       <div class="fall">
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><line v-for="f in fx" :key="f.id" :x1="f.x1" :y1="f.y1" :x2="f.x2" :y2="f.y2" :class="{ boom: f.boom }" /></svg>
@@ -118,12 +119,12 @@ line { stroke: var(--accent); stroke-width: 4; stroke-linecap: round; vector-eff
 p.bad { color: #ffa898; font-weight: 650; }
 p.ok { color: var(--ok); font-weight: 650; }
 .tally { grid-template-columns: repeat(4, 22px); }
+/* % del área de caída, que se encoge con el teclado */
 @media (max-width: 600px) {
-  .shooter { --boss: 130px; --me: 80px; }
-  .fall { font-size: 17px; }
-  .tally { grid-template-columns: repeat(8, 15px); gap: 4px; }
-  html[data-keys] .shooter { --boss: 90px; --me: 54px; }
-  html[data-keys] .shooter { gap: 9px; min-height: 0; }
-  html[data-keys] .air { min-height: 150px; }
+  .shooter { --boss: min(46%, 150px); --me: min(34%, 100px); gap: 9px; min-height: 0; }
+  .air { min-height: 120px; }
+  .boss { top: -10px; }
+  .fall { font-size: 18px; }
+  .tally { grid-template-columns: repeat(4, 13px); }
 }
 </style>

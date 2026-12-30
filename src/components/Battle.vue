@@ -1,5 +1,6 @@
 <script setup>
 /* Duelo: lo que se escribe (mine) le baja la vida al enemigo, y su avance (foe) carga su ataque. Quien termina primero gana.
+   Contra el boss es la misma cuenta, pero se ve como una carrera (BossRace): mine y foe son lo que ha avanzado cada uno.
    El panel del enemigo se dibuja en la barra superior, en #foe-panel */
 import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE, HELPERS, HEROES } from '../domain/balance.js'
@@ -11,6 +12,7 @@ import { useFrame } from '../engine/useFrame.js'
 import { fighterOf } from '../icons.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
+import BossRace from './BossRace.vue'
 import BossWarning from './BossWarning.vue'
 import ColorBlock from './ColorBlock.vue'
 import Combo from './Combo.vue'
@@ -249,7 +251,16 @@ const slots = computed(() => {
 /* fila de botones en móvil: cada ayuda conserva su sitio aunque se gaste, para no tocar otra por error */
 const kit = props.run.helpers.map(h => h.id)
 const buttons = computed(() => [pocket.value, ...kit.map(id => ({ id, uses: 0, active: id === 'shield' && st.shield > 0, ...slots.value.find(h => h.id === id) }))])
-const shortDesc = id => t(`hs_${id === 'skip' && boss ? 'skipBoss' : id}`)
+const shortDesc = id => t(`hs_${boss && ['skip', 'mist'].includes(id) ? `${id}Boss` : id}`)
+
+/* ventaja, en letras: solo se enseña en la carrera contra el boss */
+const gap = computed(() => {
+  const n = Math.round((mine.value - foe.value) * total), far = Math.abs(n)
+  if (!n) return t('gapEven')
+  return t(`${n > 0 ? 'gapMe' : 'gapFoe'}${far === 1 ? '1' : ''}`, { n: far })
+})
+/* contra el boss, los avisos hablan de avanzar y no de cargar un ataque */
+const tk = (key, vars) => t(boss ? `${key}Boss` : key, vars)
 
 const release = () => { bad.value = null; typer.release() }
 const secs = ms => Math.max(0, ms / 1000).toFixed(1).replace('.', settings.lang === 'es' ? ',' : '.')
@@ -260,10 +271,10 @@ const status = computed(() => {
   if (bad.value) {
     const { typed, need, by } = bad.value
     if (props.strict && !by && !walled(st.index)) return { a: t('strictMiss'), tone: 'bad' }
-    return { a: t('missA', { bad: quote(typed), c: quote(need) }), b: t(by || 'missB'), tone: 'bad', mini: by ? { a: '' } : { b: '' } }
+    return { a: t('missA', { bad: quote(typed), c: quote(need) }), b: by ? t(by) : tk('missB'), tone: 'bad', mini: by ? { a: '' } : { b: '' } }
   }
   if (st.hitMs > 0) return { a: t('comboA'), b: t('comboB', { n: ADVENTURE.combo.back }), tone: 'ok' }
-  if (idle.value) return { b: t('mistNo') }
+  if (idle.value) return { b: tk('mistNo') }
   if (st.guard > 0) return { a: t('guardA', { n: secs(st.guard) }), b: t('guardB'), tone: 'good', live: true }
   if (blocks[current.value.i]) return { a: t('blockA'), b: t(walled(current.value.i) ? 'wallNote' : 'blockB'), tone: 'good' }
   if (st.ink > 0) return { a: t('inkA', { n: secs(st.ink) }), b: t('inkB'), tone: 'bad', live: true }
@@ -271,7 +282,7 @@ const status = computed(() => {
   if (!st.started) return { a: t('startA', { c: quote(current.value.text[0]) }), b: t('startB'), mini: { b: '' } }
   if (st.ice > 0 && st.wait <= 0) return { a: t('iceA', { n: secs(st.ice) }), b: st.shield ? t('iceB') : '', tone: 'cold', live: true, mini: { b: '' } }
   if (st.shield) return { b: t('shieldOn') }
-  if (st.wait > 0) return { b: t(st.foe > 0 ? 'waitB' : 'waitA', { n: secs(st.wait) }), live: true }
+  if (st.wait > 0) return { b: tk(st.foe > 0 ? 'waitB' : 'waitA', { n: secs(st.wait) }), live: true }
   return props.strict ? { a: t('strictA'), b: t('strictB'), tone: 'bad', mini: { a: '', b: t('strictShort') } } : {}
 })
 const line = computed(() => (narrow.value ? { ...status.value, ...status.value.mini } : status.value))
@@ -282,12 +293,16 @@ const line = computed(() => (narrow.value ? { ...status.value, ...status.value.m
     <KeyCatcher tab @char="onChar" @power="useHelper" @release="release" @cycle="cycle" />
     <Landscape :zone="zone" :errors="fx.errors" :near="narrow" />
     <Teleport defer to="#foe-panel">
-      <FoePanel :name="foeName" :life="1 - mine" :attack="foe"><Combo v-if="boss" :n="st.combo" :hit="st.hitMs > 0" /><span v-else>{{ label }}</span></FoePanel>
+      <FoePanel :name="foeName" :life="1 - mine" :attack="foe" :gap="boss ? gap : ''"><Combo v-if="boss" :n="st.combo" :hit="st.hitMs > 0" /><span v-else>{{ label }}</span></FoePanel>
     </Teleport>
     <Shooter v-if="st.shots" :run="run" :foe="fighter" :shield="st.shield > 0" :hits="st.hits" :paused="paused" @hit="onHit" @down="onDown" @miss="onMiss" @done="shotsDone" />
-    <Duel v-show="!st.shots" :hero="run.hero" :foe="fighter" :attack="foe" v-bind="fx" :shield="st.shield > 0 || st.guard > 0" :frozen="st.ice > 0 && st.wait <= 0" :end="end">
+    <BossRace
+      v-if="boss" v-show="!st.shots" :hero="run.hero" :foe="fighter" :name="foeName" :mine="mine" :theirs="foe" :marks="B.at" :hits="fx.hits" :errors="fx.errors" :combos="st.hits"
+      :shield="st.shield > 0 || st.guard > 0" :frozen="st.ice > 0 && st.wait <= 0" :running="st.started && st.wait <= 0" :rush="st.rush > 0" :casting="!!warning && !warning.blocked" :end="end"
+    >
       <BossWarning v-if="warning" v-bind="warning" />
-    </Duel>
+    </BossRace>
+    <Duel v-else :hero="run.hero" :foe="fighter" :attack="foe" v-bind="fx" :shield="st.shield > 0 || st.guard > 0" :frozen="st.ice > 0 && st.wait <= 0" :end="end" />
     <div v-show="!st.shots" class="tray">
       <KeyTitle v-if="end" class="result" :text="t(end)" :look="st.won ? 'win' : 'fall'" :max="narrow ? 36 : 68" :level="2" />
       <div v-else-if="blocks[current.i]" :key="current.i" class="wall"><ColorBlock :text="blocks[current.i].text" :bg="blocks[current.i].bg" :ink="blocks[current.i].ink" :pos="current.pos" :bad="!!bad" :shake="typer.st.shake - born" /></div>
@@ -310,7 +325,7 @@ const line = computed(() => (narrow.value ? { ...status.value, ...status.value.m
 
 <style scoped>
 .battle { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 14px; padding: 0 24px 26px; line-height: 1.4; }
-.battle > .duel, .battle > .shooter { width: 100%; }
+.battle > .duel, .battle > .track, .battle > .shooter { width: 100%; }
 /* bandeja de la palabra */
 .tray { --key-max: 80px; position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(920px, 100%); padding: 18px 28px 12px; border-radius: 30px; background: var(--tray-face); box-shadow: var(--tray-shadow); }
 .wall, .result { display: grid; place-items: center; height: calc(var(--key-max) * var(--scale) * 1.4); }
@@ -355,6 +370,4 @@ const line = computed(() => (narrow.value ? { ...status.value, ...status.value.m
   html:is(.text-big, .text-huge) .note { height: 2.7em; font-size: 16px; }
   .powers { position: relative; display: flex; flex: none; gap: 9px; width: 100%; padding-bottom: 5px; }
 }
-/* teclado cerrado: sitio para el botón que lo abre */
-@media (max-width: 600px) and (pointer: coarse) { html:not([data-keys]) .battle { padding-bottom: 92px; } }
 </style>

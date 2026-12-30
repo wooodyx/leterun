@@ -1,17 +1,18 @@
 <script setup>
 /* Barra superior de Aventura: héroe y vidas · lugar · monedas y botones. relics: [{ id, name, desc }]
-   El slot ocupa el centro en vez del lugar: la batalla pone ahí el panel del enemigo */
+   El slot ocupa el centro en vez del lugar: la batalla pone ahí el panel del enemigo.
+   brief: en móvil, solo el título y en la misma fila, para dejar más alto al reto */
 import { t } from '../i18n.js'
 import Fighter from './Fighter.vue'
 import Icon from './Icon.vue'
 import Lives from './Lives.vue'
 
-defineProps({ hero: { type: String, required: true }, title: { type: String, required: true }, sub: { type: String, default: '' }, relics: { type: Array, default: () => [] }, lives: { type: Number, required: true }, maxLives: { type: Number, required: true }, coins: { type: Number, required: true } })
+defineProps({ hero: { type: String, required: true }, title: { type: String, required: true }, sub: { type: String, default: '' }, relics: { type: Array, default: () => [] }, lives: { type: Number, required: true }, maxLives: { type: Number, required: true }, coins: { type: Number, required: true }, brief: Boolean })
 defineEmits(['pause', 'bag'])
 </script>
 
 <template>
-  <header class="bar">
+  <header class="bar" :class="{ brief }">
     <div class="who">
       <div class="hud hero">
         <span class="face"><Fighter :name="`${hero}-ok`" still /></span>
@@ -21,7 +22,7 @@ defineEmits(['pause', 'bag'])
         <li v-for="r in relics" :key="r.id" :title="`${r.name}: ${r.desc}`"><Icon :name="r.id" :size="24" /><span>{{ r.name }}</span></li>
       </ul>
     </div>
-    <div class="mid"><slot><div class="title">{{ title }}<small>{{ sub }}</small></div></slot></div>
+    <div class="mid"><slot><div class="title" :class="{ long: /\S{9}/.test(title) }">{{ title }}<small>{{ sub }}</small></div></slot></div>
     <div class="side">
       <span class="hud coins" role="img" :aria-label="`${t('coins')}: ${coins}`"><Icon name="coins" :size="21" />{{ coins }}</span>
       <button type="button" class="hud bag" :aria-label="t('bagTitle')" @click="$emit('bag')"><Icon name="bag" :size="24" /><span>{{ t('bagTitle') }}</span> <kbd>Alt</kbd></button>
@@ -58,13 +59,21 @@ defineEmits(['pause', 'bag'])
   .hero { gap: 8px; height: 42px; padding: 0 11px 0 5px; border-radius: 14px; }
   .face { width: 34px; height: 34px; border-width: 2px; }
   .face .fighter { height: 48px; margin: -12px 0 0 -10px; }
-  .hero .lives { display: flex; }
+  .hero .lives { display: flex; gap: 4px; }
+  .hero .lives :deep(svg) { width: 19px; height: 19px; }
   .name, .relics, .side button span, .side kbd { display: none; }
   .pause svg { display: block; }
   .side { gap: 7px; }
-  .side > * { min-height: 42px; padding: 0 10px; border-radius: 13px; }
-  .coins { font-size: 16px; }
+  .side > * { justify-content: center; min-width: 44px; min-height: 42px; padding: 0 9px; border-radius: 13px; }
+  .coins { gap: 6px; font-size: 15px; }
   .title { font-size: 18px; }
   .title small { display: inline; margin-left: 8px; }
+  .brief { grid-template-columns: auto 1fr auto; align-items: center; }
+  .brief .mid { container-type: inline-size; grid-row: 1; grid-column: 2; }
+  .brief .title { font: 700 14px/1.15 var(--ui); }
+  .brief small { display: none; }
 }
+/* sin sitio entre las vidas y las monedas, el nombre queda solo para lectores de pantalla */
+@container (max-width: 56px) { .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@container (max-width: 88px) { .title.long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 </style>

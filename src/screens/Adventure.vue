@@ -181,6 +181,8 @@ const place = computed(() => {
   const title = t('zones')[biomeOf(run.value)], sub = isSolo(run.value) ? t('oneRound') : t('zone', { n: run.value.zone + 1, total: run.value.biomes.length })
   return ['timed', 'blocks'].includes(stage.kind) ? { title: t(`n_${stage.kind}`), sub: title } : { title, sub }
 })
+/* pantallas donde se escribe contra el tiempo */
+const playing = computed(() => ['battle', 'timed', 'blocks'].includes(stage.kind))
 const relics = computed(() => run.value.relics.map(id => ({ id, name: t(`r_${id}`), desc: t(`r_${id}_d`) })))
 const ART = { shop: 'tienda', night: 'noche', chest: 'cofre', gift: 'viajero', pact: 'sombra', duel: 'duelista' }
 const art = computed(() => ART[stage.kind === 'event' ? stage.data.kind : stage.kind])
@@ -220,8 +222,8 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
   <Heroes v-else-if="stage.kind === 'hero'" @pick="show('route', { hero: $event })" @exit="emit('exit')" />
   <Biomes v-else-if="stage.kind === 'route'" @pick="begin" @exit="show('hero')" />
   <template v-else>
-    <section class="adventure" :class="{ fight: stage.kind === 'battle' }" :inert="!!over">
-      <TopBar :hero="run.hero" :title="place.title" :sub="place.sub" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" @pause="pause" @bag="bag">
+    <section class="adventure" :class="{ fight: playing }" :inert="!!over">
+      <TopBar :hero="run.hero" :title="place.title" :sub="place.sub" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" :brief="playing && stage.kind !== 'battle'" @pause="pause" @bag="bag">
         <template v-if="stage.kind === 'battle'" #default><div id="foe-panel" /></template>
       </TopBar>
       <Battle v-if="stage.kind === 'battle'" :key="stage.n" :run="run" :kind="stage.data.kind" :tokens="stage.data.tokens" :blocks="stage.data.blocks" :powers="stage.data.powers" :enemy="stage.data.enemy" :strict="stage.data.strict" :paused="!!over" @done="onBattle" />
@@ -242,7 +244,12 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
 
 <style scoped>
 .adventure { position: relative; overflow-x: clip; display: flex; flex-direction: column; min-height: 100vh; }
-/* batalla en móvil: justo el alto que deja libre el teclado */
-@media (max-width: 600px) { html[data-keys] .fight { position: fixed; inset: var(--off) 0 auto; height: var(--seen); min-height: 0; overflow-y: auto; overscroll-behavior: contain; } }
+/* combate y retos en móvil: justo el alto que deja libre el teclado */
+@media (max-width: 600px) {
+  html[data-keys] .fight { position: fixed; inset: var(--off) 0 auto; height: var(--seen); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .fight > :deep(.act) { gap: 9px; min-height: 0; padding: 0 12px 14px; }
+}
+/* teclado cerrado: sitio para el botón que lo abre */
+@media (max-width: 600px) and (pointer: coarse) { html:not([data-keys]) .fight { padding-bottom: 78px; } }
 .over { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: var(--bg); }
 </style>
