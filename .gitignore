@@ -7,3 +7,6 @@ dist
 
 # material para diseño: solo local
 /public
+
+# backlog y skills de Claude: solo local
+/.claude
