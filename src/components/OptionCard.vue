@@ -2,7 +2,7 @@
 /* Opción de un tablero. option: { icon, title, sub?, desc, price?, why?, word, disabled?, warn?, look? }
    look: card (en fila, icono en una tecla) · tall (vertical) · relic (vertical y grande) · hero · biome · row (compacta) · main (la principal, amarilla) · next (solo nombre y palabra).
    En móvil, las verticales se vuelven card. why: motivo del bloqueo, solo se muestra con disabled · warn: resalta desc · still: solo se elige escribiendo
-   hero: el héroe sobre su tecla · dots: [{ text, n, max, tone }] · power: { icon, name, desc } · biome: número · facts: [{ icon, text }] */
+   hero: el héroe sobre su tecla · dots: [{ text, n, max, tone }] · power: { icon, name, desc } · biome: número (boss: su dibujo, si no es el suyo) · facts: [{ icon, text }] */
 import { computed } from 'vue'
 import { narrow } from '../engine/narrow.js'
 import BiomeView from './BiomeView.vue'
@@ -22,7 +22,7 @@ const shut = computed(() => !!props.option.biome && props.option.disabled) // bi
 
 <template>
   <component :is="still ? 'div' : 'button'" :type="still ? null : 'button'" class="option" :class="[look, { on: active }]" :disabled="still ? null : option.disabled">
-    <BiomeView v-if="option.biome" class="view" :biome="option.biome" :shut="shut" />
+    <BiomeView v-if="option.biome" class="view" :biome="option.biome" :boss="option.boss" :shut="shut" />
     <Picture v-else-if="look === 'hero'" class="figure" :name="active ? 'tecla-amarilla' : 'tecla'" :hero="option.hero" />
     <span v-else-if="option.hero" class="face"><Fighter :name="`${option.hero}-ok`" /></span>
     <span v-else-if="option.icon" class="tile" :class="{ gold: look === 'biome' }"><Icon :name="option.icon" :on-key="look !== 'row' && !option.disabled" /></span>

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useEscape } from '../engine/useEscape.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
-import { biomeOf } from '../domain/run.js'
+import { landOf } from '../domain/run.js'
 import ChoiceBoard from './ChoiceBoard.vue'
 import KeyTitle from './KeyTitle.vue'
 import Landscape from './Landscape.vue'
@@ -22,7 +22,7 @@ const options = computed(() => [
 
 <template>
   <section class="page" role="dialog" aria-modal="true" :aria-label="t('pause')">
-    <Landscape :zone="biomeOf(run) + 1" :dim=".6" />
+    <Landscape :zone="landOf(run)" :dim=".6" />
     <div class="scene"><Picture name="pausa" preserveAspectRatio="xMidYMax meet" /></div>
     <KeyTitle :text="t('pause')" look="plain" :max="84" />
     <ChoiceBoard class="menu" stack :options="options" :hint="false" @pick="emit($event)" />

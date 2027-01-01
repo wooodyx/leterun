@@ -1,7 +1,7 @@
 <script setup>
 /* Resultado de un nodo: su escena, el título en teclas y una palabra para seguir.
    data: { art, look, title, text, coins?, life?, foe?, biome? } · art: escena de cuadros/ · foe: tipo de combate, para dibujar al contrincante · biome: anuncia ese bioma nuevo */
-import { biomeOf } from '../domain/run.js'
+import { landOf } from '../domain/run.js'
 import { levelInfo } from '../domain/progress.js'
 import { fighterOf } from '../icons.js'
 import { progress } from '../settings.js'
@@ -16,7 +16,8 @@ import Picture from './Picture.vue'
 
 const props = defineProps({ data: { type: Object, required: true }, run: { type: Object, required: true } })
 const emit = defineEmits(['next'])
-const zone = biomeOf(props.run) + 1 // fijo: al seguir puede cambiar la zona
+const zone = landOf(props.run) // fijo: al seguir puede cambiar la zona
+const foe = fighterOf(props.data.foe, props.run)
 const fresh = props.data.biome != null, info = levelInfo(progress.xp)
 const options = [{ id: 'next', title: t('next'), look: 'next' }]
 </script>
@@ -32,7 +33,7 @@ const options = [{ id: 'next', title: t('next'), look: 'next' }]
       <div class="level"><p><b>{{ t('level', { n: info.level }) }}</b><span>{{ info.need ? t('xpOf', info) : t('xpMax') }}</span></p><div v-if="info.need" class="meter"><i :style="{ width: `${info.have / info.need * 100}%` }" /></div></div>
     </article>
     <template v-else>
-      <section class="scene"><Picture :name="data.art" :foe="fighterOf(data.foe, zone)" preserveAspectRatio="xMidYMax meet" /></section>
+      <section class="scene"><Picture :name="data.art" :foe="foe" preserveAspectRatio="xMidYMax meet" /></section>
       <KeyTitle :text="data.title" :look="data.look" :max="84" />
       <p class="detail">
         <span v-if="data.text">{{ data.text }}</span>

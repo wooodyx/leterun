@@ -1,9 +1,12 @@
 <script setup>
-/* Fin de la partida. data: { won, zone, biome, zones, words, errors } */
+/* Fin de la partida. data: { won, zone, zones, words, errors, run } */
 import { computed } from 'vue'
 import { levelInfo } from '../domain/progress.js'
 import { progress, settings } from '../settings.js'
 import { t } from '../i18n.js'
+import { fighterOf } from '../icons.js'
+import { landOf } from '../domain/run.js'
+import { placeName } from '../names.js'
 import ChoiceBoard from './ChoiceBoard.vue'
 import KeyTitle from './KeyTitle.vue'
 import Landscape from './Landscape.vue'
@@ -11,7 +14,7 @@ import Picture from './Picture.vue'
 
 const props = defineProps({ data: { type: Object, required: true } })
 const emit = defineEmits(['again', 'home'])
-const place = computed(() => t('zones')[props.data.biome])
+const place = computed(() => placeName(props.data.run))
 const info = levelInfo(progress.xp)
 const stats = computed(() => [
   props.data.won ? { n: props.data.words, name: t('wordsTyped') } : { n: props.data.zones > 1 ? t('zoneN', { n: props.data.zone + 1 }) : t('oneRound'), name: place.value },
@@ -27,8 +30,8 @@ const options = computed(() => [
 
 <template>
   <section class="page">
-    <Landscape :zone="data.biome + 1" :dim="data.won ? .2 : .5" />
-    <div class="scene"><Picture :name="data.won ? 'final' : 'sin-vidas'" :foe="`boss-${data.biome + 1}`" preserveAspectRatio="xMidYMax meet" /></div>
+    <Landscape :zone="landOf(data.run)" :dim="data.won ? .2 : .5" />
+    <div class="scene"><Picture :name="data.won ? 'final' : 'sin-vidas'" :foe="fighterOf('boss', data.run)" preserveAspectRatio="xMidYMax meet" /></div>
     <KeyTitle :text="t(data.won ? 'win' : 'over')" :look="data.won ? 'win' : 'fall'" :max="84" />
     <p>{{ t(!data.won ? 'overD' : data.zones > 1 ? 'winD' : 'winOne', { zone: place, n: data.zones }) }}</p>
     <dl><div v-for="s in stats" :key="s.name"><dd>{{ s.n }}</dd><dt>{{ s.name }}</dt></div></dl>

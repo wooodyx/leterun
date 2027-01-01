@@ -1,10 +1,12 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { version } from '../../package.json'
 import { slim } from '../engine/narrow.js'
+import { useEscape } from '../engine/useEscape.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
-import { biomeOf, upgrade } from '../domain/run.js'
+import { placeName } from '../names.js'
+import { upgrade } from '../domain/run.js'
 import ChoiceBoard from '../components/ChoiceBoard.vue'
 import Landscape from '../components/Landscape.vue'
 import Picture from '../components/Picture.vue'
@@ -16,20 +18,35 @@ const word = (es, en) => (settings.lang === 'es' ? es : en)
 const resume = computed(() => {
   const run = upgrade(props.saved)
   if (!run) return []
-  const { zone, lives, coins, biomes } = run, place = t('zones')[biomeOf(run)]
+  const { zone, lives, coins, biomes } = run, place = placeName(run)
   return [{
     id: 'resume', icon: 'volver', title: t('resume'), desc: biomes.length > 1 ? `${place}. ${t('zone', { n: zone + 1, total: biomes.length })}` : place,
     facts: [{ icon: 'vida', text: t(lives === 1 ? 'livesN1' : 'livesN', { n: lives }) }, { icon: 'coins', text: t(coins === 1 ? 'coinsN1' : 'coinsN', { n: coins }) }],
     word: word('volver', 'resume'), look: 'main',
   }]
 })
-const options = computed(() => [
+/* Jugar abre un segundo menú con los modos de un jugador; Esc vuelve */
+const playing = ref(false)
+const options = computed(() => (playing.value ? [
+  { id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t('adventureD'), word: word('aventura', 'adventure'), look: 'main' },
+  { id: 'topics', icon: 'topics', title: t('topics'), desc: t('topicsD'), word: word('temas', 'topics'), look: 'row' },
+  { id: 'movies', icon: 'movies', title: t('movies'), desc: t('moviesD'), word: word('filmes', 'movies'), look: 'row' },
+  { id: 'back', icon: 'salir', title: t('goBack'), desc: t('homeD'), word: word('casa', 'back'), look: 'row' },
+] : [
   ...resume.value,
-  { id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t(props.saved ? 'adventureNew' : 'adventureD'), word: word('aventura', 'adventure'), look: props.saved ? 'row' : 'main' },
-  { id: 'race', icon: 'race', title: t('race'), desc: t('raceD'), word: word('carrera', 'compete'), look: 'row' },
+  { id: 'play', icon: 'volver', title: t('play'), desc: t(props.saved ? 'adventureNew' : 'playD'), word: word('jugar', 'play'), look: props.saved ? 'row' : 'main' },
+  { id: 'race', icon: 'race', title: t('race'), desc: t('raceD'), word: word('grupo', 'team'), look: 'row' },
   { id: 'help', icon: 'help', title: t('help'), desc: t('helpD'), word: word('práctica', 'learn'), look: 'row' },
   { id: 'settings', icon: 'settings', title: t('settings'), desc: t('settingsD'), word: word('opciones', 'options'), look: 'row' },
-])
+]))
+const choose = (id) => {
+  switch (id) {
+    case 'play': playing.value = true; break
+    case 'back': playing.value = false; break
+    default: emit('go', id)
+  }
+}
+useEscape(() => { playing.value = false })
 const TILT = [[6, -4], [-2, 2], [3, -2], [-4, 3], [2, -3], [-5, 3], [4, -2]]
 </script>
 
@@ -43,7 +60,7 @@ const TILT = [[6, -4], [-2, 2], [3, -2], [-4, 3], [2, -3], [-5, 3], [4, -2]]
         <p class="tagline">{{ t('tagline') }}</p>
       </div>
       <Picture v-if="slim" class="cast" name="inicio-movil" foe="boss-1" />
-      <ChoiceBoard :key="settings.lang" class="menu" stack :options="options" @pick="emit('go', $event)" />
+      <ChoiceBoard :key="`${settings.lang}-${playing}`" class="menu" stack :options="options" @pick="choose" />
     </main>
   </section>
 </template>

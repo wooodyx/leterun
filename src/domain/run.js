@@ -8,7 +8,8 @@ import {
 import { drawBlock } from "./blocks.js";
 import { PHRASES } from "./phrases.js";
 import { makeMap, shapeOf } from "./map.js";
-import { drawMany } from "./words.js";
+import { topicOf } from "./topics.js";
+import { draw, drawMany } from "./words.js";
 import { createRng, pick, shuffle } from "../engine/rng.js";
 
 /* Reglas de una partida de Aventura, sin interfaz. `run` es un objeto plano que se guarda en localStorage. */
@@ -21,8 +22,12 @@ export const newRun = ({
   hero = "lete",
   biome,
   open = A.biomes,
+  topic = "",
 }) => {
-  const end = biome ?? Math.floor(createRng(`${seed}-biomes`)() * open);
+  const end =
+    topicOf(topic)?.biome ??
+    biome ??
+    Math.floor(createRng(`${seed}-biomes`)() * open);
   const biomes = Array(A.rounds[end]).fill(end); // uno por ronda. Las partidas guardadas de antes pueden mezclar varios
   return {
     seed,
@@ -30,6 +35,7 @@ export const newRun = ({
     level,
     hero,
     biomes,
+    topic,
     zone: 0,
     map: mapFor(seed, biomes, 0),
     row: -1,
@@ -44,10 +50,20 @@ export const newRun = ({
     errors: 0,
   };
 };
-/* partidas guardadas antes de que hubiera héroes y biomas al azar */
+/* partidas guardadas antes de que hubiera héroes, biomas al azar y temas */
 export const upgrade = (run) =>
-  run && { hero: "lete", biomes: [0, 1, 2], ...run };
+  run && { hero: "lete", biomes: [0, 1, 2], topic: "", ...run };
 export const biomeOf = (run) => run.biomes[run.zone];
+/* paisaje (biomas/), boss y minijefe (luchadores/) de la ronda: los del tema, si la partida tiene uno */
+export const landOf = (run) => topicOf(run.topic)?.land ?? biomeOf(run) + 1;
+export const bossOf = (run) => run.topic || String(biomeOf(run) + 1);
+export const miniOf = (run) => {
+  const minis = topicOf(run.topic)?.minis;
+  return minis?.length ? pick(minis, createRng(`${run.seed}-mini`)) : "";
+};
+/* palabra para la partida: con tema, salen de él */
+export const drawFor = (run, buckets, used) =>
+  draw(run.lang, buckets, used, Math.random, new Date(), run.topic);
 /* partida de una sola ronda: su dificultad y su experiencia dependen del bioma, no de la zona */
 export const isSolo = (run) => run.biomes.length === 1;
 const tierOf = (run) => (isSolo(run) ? biomeOf(run) : run.zone);
@@ -132,12 +148,12 @@ export const offerRelics = (run, n, rng) =>
 
 /* textos y enemigo de cada batalla */
 export const battleTokens = (run, kind, rng) => {
-  const { epic, boss } = PHRASES[run.lang];
+  const { epic, boss } = PHRASES[run.lang].topics[run.topic] || PHRASES[run.lang];
   switch (kind) {
     case "boss":
-      return pick(boss[biomeOf(run)], rng).split(" ");
+      return pick(run.topic ? boss : boss[biomeOf(run)], rng).split(" ");
     case "mini":
-      return drawMany(run.lang, Array(6).fill("b"), rng);
+      return drawMany(run.lang, Array(6).fill("b"), rng, new Date(), run.topic);
     case "hard":
       return shuffle(epic, rng).slice(0, 2).join(" ").split(" ");
     default:

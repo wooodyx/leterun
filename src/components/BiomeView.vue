@@ -1,12 +1,12 @@
 <script setup>
-/* Vista de un bioma con su boss: cabecera de su tarjeta y anuncio de bioma nuevo. shut: todavía sin abrir */
+/* Vista de un bioma con su boss: cabecera de su tarjeta y anuncio de bioma nuevo. boss: otro dibujo de luchadores/ · shut: todavía sin abrir */
 import { computed, useId } from 'vue'
 import { FIGHTERS, LANDS, uniq } from '../icons.js'
 import Icon from './Icon.vue'
 
-const props = defineProps({ biome: { type: Number, required: true }, shut: Boolean })
+const props = defineProps({ biome: { type: Number, required: true }, boss: { type: String, default: '' }, shut: Boolean })
 const id = useId()
-const body = computed(() => `${uniq(LANDS[props.biome], id)}<g transform="translate(710 262) scale(.8)">${uniq(FIGHTERS[`boss-${props.biome}`], `${id}b`)}</g>`)
+const body = computed(() => `${uniq(LANDS[props.biome], id)}<g transform="translate(710 262) scale(.8)">${uniq(FIGHTERS[props.boss || `boss-${props.biome}`], `${id}b`)}</g>`)
 </script>
 
 <template>

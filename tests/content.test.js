@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { WORDS, bucketOf, drawMany } from '../src/domain/words.js'
+import { existsSync } from 'node:fs'
+import { TOPICS } from '../src/domain/topics.js'
+import { THEMED, TOPIC_WORDS, WORDS, bucketOf, draw, drawMany } from '../src/domain/words.js'
+import { EVENTS, MONTHS, themesOf } from '../src/domain/seasons.js'
 import { ADVENTURE } from '../src/domain/balance.js'
 import { COLORS, contrast, drawBlock } from '../src/domain/blocks.js'
 import { PHRASES } from '../src/domain/phrases.js'
@@ -27,11 +30,71 @@ describe('textos', () => {
       for (const p of [...epic, ...boss.flat()]) expect(p).toMatch(/^[a-záéíóúüñA-ZÁÉÍÓÚÑ ,.;:'-]+$/)
     }
   })
+  it('los temas: palabras de los cuatro largos, frases que se pueden teclear y su boss, en los dos idiomas', () => {
+    for (const { id, minis } of TOPICS) {
+      for (const lang of ['es', 'en']) {
+        for (const list of Object.values(TOPIC_WORDS[id][lang])) {
+          expect(new Set(list.map(initial)).size, `${id} ${lang}`).toBeGreaterThanOrEqual(6)
+          for (const w of list) expect(w).toMatch(/^[a-záéíóúüñ]+$/)
+        }
+        const { epic, boss } = PHRASES[lang].topics[id]
+        expect(epic.length).toBeGreaterThanOrEqual(6)
+        expect(boss).toHaveLength(2)
+        for (const p of [...epic, ...boss]) expect(p).toMatch(/^[a-záéíóúüñA-ZÁÉÍÓÚÑ ,.;:'-]+$/)
+        if (lang === 'es') for (const p of boss) expect(p.match(/[áéíóú]/g).length).toBeGreaterThanOrEqual(8)
+      }
+      for (const name of [`boss-${id}`, ...minis.map(m => `minijefe-${m}`)]) expect(existsSync(`src/assets/svg/luchadores/${name}.svg`), name).toBe(true)
+    }
+  })
+  it('en una partida con tema salen sus palabras, sin repetir inicial', () => {
+    const rng = createRng('q')
+    for (const { id } of TOPICS) for (const lang of ['es', 'en']) for (let i = 0; i < 100; i++) {
+      const w = drawMany(lang, Array(6).fill('b'), rng, undefined, id)
+      expect(new Set(w.map(initial)).size).toBe(6)
+      expect(TOPIC_WORDS[id][lang].b).toContain(w[0])
+    }
+  })
   it('hay dos textos de boss por bioma', () => {
     for (const { boss } of Object.values(PHRASES)) expect(boss.map(b => b.length)).toEqual(Array(ADVENTURE.biomes).fill(2))
   })
   it('cada boss en español lleva al menos 8 tildes', () => {
     for (const p of PHRASES.es.boss.flat()) expect(p.match(/[áéíóú]/g).length).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('temporadas', () => {
+  const ids = (m, d) => themesOf(new Date(2027, m - 1, d)).map(t => t.id)
+  it('hay 12 meses y ningún tema repite id', () => {
+    expect(MONTHS).toHaveLength(12)
+    expect(Object.keys(THEMED)).toHaveLength(MONTHS.length + EVENTS.length)
+  })
+  it.each(Object.keys(THEMED))('%s: tiene los cuatro largos, con iniciales variadas y sin símbolos', (id) => {
+    for (const words of Object.values(THEMED[id])) {
+      for (const list of Object.values(words)) {
+        expect(new Set(list.map(initial)).size).toBeGreaterThanOrEqual(3)
+        for (const w of list) expect(w).toMatch(/^[a-záéíóúüñ]+$/)
+      }
+    }
+  })
+  it('la fecha especial va antes que el mes, también si cruza el fin de año', () => {
+    expect(ids(12, 30)).toEqual(['reencuentro'])
+    expect(ids(12, 31)).toEqual(['anoNuevo', 'reencuentro'])
+    expect(ids(1, 2)).toEqual(['anoNuevo', 'viajes'])
+    expect(ids(1, 3)).toEqual(['viajes'])
+    expect(ids(10, 31)).toEqual(['halloween', 'misterio'])
+    expect(ids(11, 1)).toEqual(['muertos', 'cocina'])
+    expect(ids(12, 25)).toEqual(['navidad', 'reencuentro'])
+  })
+  it.each(['es', 'en'])('%s: todos los días respetan el largo y la inicial única, y se nota el tema', (lang) => {
+    const rng = createRng('t')
+    for (let n = 0; n < 365; n++) {
+      const date = new Date(2027, 0, 1 + n), w = drawMany(lang, ['s', 'm', 'l', 'b', 'b', 'b'], rng, date)
+      expect(new Set(w.map(initial)).size).toBe(6)
+      expect(w.map(bucketOf)).toEqual(['s', 'm', 'l', 'b', 'b', 'b'])
+    }
+    const xmas = Object.values(THEMED.navidad[lang]).flat()
+    const hits = Array.from({ length: 500 }, () => draw(lang, 'm', [], rng, new Date(2027, 11, 25))).filter(w => xmas.includes(w))
+    expect(hits.length).toBeGreaterThan(300)
   })
 })
 

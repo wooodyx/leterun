@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useEscape } from '../engine/useEscape.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
-import { biomeOf } from '../domain/run.js'
+import { landOf } from '../domain/run.js'
 import ChoiceBoard from './ChoiceBoard.vue'
 import Landscape from './Landscape.vue'
 import RunMap from './RunMap.vue'
@@ -21,7 +21,7 @@ const pick = (id) => { if (id === 'map') peek.value = true; else emit('pick', id
 
 <template>
   <div v-show="!peek" class="act">
-    <Landscape :zone="biomeOf(run) + 1" :dim=".5" />
+    <Landscape :zone="landOf(run)" :dim=".5" />
     <div class="heading"><h1>{{ board.title }}</h1><p>{{ board.desc }}</p></div>
     <ChoiceBoard class="relics" :options="options" @pick="pick" />
   </div>
