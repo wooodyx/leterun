@@ -3,7 +3,7 @@
 import { t } from '../i18n.js'
 import Icon from './Icon.vue'
 
-defineProps({ id: { type: String, required: true }, left: { type: Number, default: 0 }, secs: { type: String, default: '' }, blocked: Boolean })
+defineProps({ id: { type: String, required: true }, name: { type: String, required: true }, left: { type: Number, default: 0 }, secs: { type: String, default: '' }, blocked: Boolean })
 </script>
 
 <template>
@@ -11,8 +11,8 @@ defineProps({ id: { type: String, required: true }, left: { type: Number, defaul
   <div class="warning" :class="{ blocked }">
     <Icon :name="id" on-key :size="52" />
     <!-- los segundos no se anuncian: solo el nombre del poder -->
-    <span class="sr" role="status">{{ blocked ? t('bpBlock', { p: t(`bp_${id}`) }) : `${t(`bp_${id}`)}. ${t(`bp_${id}_d`)}` }}</span>
-    <div aria-hidden="true"><b>{{ blocked ? t('bpBlock', { p: t(`bp_${id}`) }) : left ? t('bpSoon', { p: t(`bp_${id}`), n: secs }) : t(`bp_${id}`) }}</b><small v-if="!blocked && left">{{ t(`bp_${id}_d`) }}</small></div>
+    <span class="sr" role="status">{{ blocked ? t('bpBlock', { p: name }) : `${name}. ${t(`bp_${id}_d`)}` }}</span>
+    <div aria-hidden="true"><b>{{ blocked ? t('bpBlock', { p: name }) : left ? t('bpSoon', { p: name, n: secs }) : name }}</b><small v-if="!blocked && left">{{ t(`bp_${id}_d`) }}</small></div>
     <i v-if="left" :style="{ width: `${left * 100}%` }" />
   </div>
 </template>

@@ -3,8 +3,7 @@
    la palabra de la carrera queda como estaba. Battle decide qué cuesta cada golpe. Coordenadas en % del área de caída */
 import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE } from '../domain/balance.js'
-import { fallFor } from '../domain/run.js'
-import { draw } from '../domain/words.js'
+import { drawFor, fallFor } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
@@ -36,7 +35,7 @@ const typer = createTyper({
 const drop = () => {
   const on = typer.st.words, free = LANES.filter(l => !on.some(w => w.lane === l))
   st.lane = free[Math.floor(Math.random() * free.length)]
-  typer.setWords([...on, { id: st.out++, lane: st.lane, y: 0, born: typer.st.shake, text: draw(props.run.lang, ['s', 'm', 'm'], on.map(w => w.text)) }])
+  typer.setWords([...on, { id: st.out++, lane: st.lane, y: 0, born: typer.st.shake, text: drawFor(props.run, ['s', 'm', 'm'], on.map(w => w.text)) }])
 }
 const onChar = (c) => {
   const before = typer.st.shake, list = typer.st.words, pos = typer.st.pos

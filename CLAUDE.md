@@ -64,6 +64,11 @@ Cada versión que se publica en `main` sube en 1 el último número (0.0.17 → 
   El modo disparos (`Shooter.vue`, a mitad de toda pelea de boss) no se anula: la carrera se detiene, bajan palabras y cada una que llega le da letras al boss.
 - Niveles (`domain/progress.js`, números en `PROGRESS`): cada zona superada da experiencia, que se guarda aparte de la partida (`progress` en
   `settings.js`); cada nivel abre el siguiente bioma. Se suma en `zoneWon`, junto con el guardado, para que recargar no la repita.
+- En el inicio, «Jugar» agrupa Aventura, Temas y Películas (`playing` en `Home.vue`), y Carrera se muestra como «Multijugador» (`race` en el código).
+- Temas (`domain/topics.js`): dos secciones de «Jugar», `topics` (materias) y `movies` (películas), que juegan una aventura de una ronda con sus palabras, frases, boss,
+  poderes renombrados y, si los tiene, minijefes. `run.topic` es su id, o vacío en la aventura de siempre. Paisaje y dibujos salen de `landOf`, `bossOf` y `miniOf` (`run.js`); los nombres, de
+  `src/names.js`. Siempre están abiertos. Tema nuevo: entrada en `topics.js`, `topicTexts` en `i18n.js`, `topics` en `phrases.js` y `luchadores/boss-<id>.svg`.
+  Las películas son historias y personajes originales por género, no de franquicias existentes.
 - Campo nuevo en `run` → darle valor en `upgrade()`, para no romper las partidas guardadas.
 
 ### Carrera

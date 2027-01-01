@@ -2,13 +2,15 @@
 import { computed, provide, reactive, ref, watch } from 'vue'
 import { ADVENTURE as A, HELPERS } from '../domain/balance.js'
 import { levelOf, openBiomes } from '../domain/progress.js'
-import { addBlocks, addHelper, addRelic, atExit, battleTokens, biomeOf, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
+import { addBlocks, addHelper, addRelic, atExit, battleTokens, bossPowers, canAdd, earn, enemyFor, enter, has, heal, isSolo, landOf, newRun, nextZone, offerRelics, priceOf, rngFor, slotsOf, upgrade, xpOf } from '../domain/run.js'
 import { pick } from '../engine/rng.js'
 import { play } from '../engine/sound.js'
 import { useAlt } from '../engine/useAlt.js'
 import { useEscape } from '../engine/useEscape.js'
 import { progress, saveRun, settings } from '../settings.js'
+import { topicOf } from '../domain/topics.js'
 import { t } from '../i18n.js'
+import { placeName } from '../names.js'
 import Backpack from '../components/Backpack.vue'
 import Battle from '../components/Battle.vue'
 import Biomes from '../components/Biomes.vue'
@@ -20,29 +22,33 @@ import RelicModal from '../components/RelicModal.vue'
 import RunEnd from '../components/RunEnd.vue'
 import RunMap from '../components/RunMap.vue'
 import Timed from '../components/Timed.vue'
+import Topics from '../components/Topics.vue'
 import TopBar from '../components/TopBar.vue'
 import Wall from '../components/Wall.vue'
 import Settings from './Settings.vue'
 
-const props = defineProps({ saved: { type: Object, default: null } })
+const props = defineProps({ saved: { type: Object, default: null }, group: { type: String, default: '' } }) // group: sección de temas de una partida nueva
 const emit = defineEmits(['exit'])
 
-const create = (hero, biome) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, biome, open: openBiomes(progress.xp) })
+const create = (hero, to) => newRun({ seed: String(Date.now()), lang: settings.lang, level: settings.level, hero, ...to, open: openBiomes(progress.xp) })
 const run = ref(upgrade(props.saved) || create())
+/* sección de la que se juega: al repetir se vuelve a ella */
+const group = props.saved ? topicOf(run.value.topic)?.group : props.group
 provide('hero', computed(() => run.value.hero))
-/* stage.kind: hero · route (biomas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
+/* stage.kind: hero · route (biomas o temas) · map · battle · timed · blocks · shop · night · event · relic · note · end */
 const stage = reactive({ kind: props.saved ? 'map' : 'hero', n: 0, data: null })
 const show = (kind, data = null) => Object.assign(stage, { kind, data, n: stage.n + 1 })
 
 /* la partida se guarda solo en el mapa: al cerrar en mitad de un nodo se retoma antes de él */
 const toMap = () => { saveRun(run.value); show('map') }
 /* la partida anterior se reemplaza aquí, no antes: volver sin elegir la conserva */
-const begin = (biome) => { run.value = create(stage.data.hero, biome); toMap() }
+/* to: { biome } o { topic } */
+const begin = (to) => { run.value = create(stage.data.hero, to); toMap() }
 const note = (data, after) => show('note', { ...data, after })
 const end = (won) => {
   saveRun(null)
   const { zone, words, errors } = run.value
-  show('end', { won, zone, biome: biomeOf(run.value), zones: run.value.biomes.length, words, errors })
+  show('end', { won, zone, run: run.value, zones: run.value.biomes.length, words, errors })
 }
 const relicOffer = (after) => {
   const ids = offerRelics(run.value, 3, rngFor(run.value, 'relic'))
@@ -111,7 +117,7 @@ const battleDone = ({ won, errors }) => {
     const before = r.lives
     heal(r)
     play('completo')
-    const text = [t('zoneDone', { zone: t('zones')[biomeOf(r)] }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: xpOf(r) }), perfect].filter(Boolean).join(' ')
+    const text = [t('zoneDone', { zone: placeName(r) }), r.lives > before ? t('lifeUp') : '', t('xpUp', { n: xpOf(r) }), perfect].filter(Boolean).join(' ')
     return note({ art: 'ronda', look: 'win', foe: kind, title: t('zoneClear'), text, life: true, coins }, afterBoss)
   }
   note({ art: 'victoria', look: 'win', title: t('won'), text: perfect, coins, foe: kind }, () => onward(kind === 'mini' || duel))
@@ -178,7 +184,7 @@ const board = computed(() => {
 const choose = id => board.value.options.find(o => o.id === id)?.run()
 /* centro de la barra: los retos llevan ahí su nombre */
 const place = computed(() => {
-  const title = t('zones')[biomeOf(run.value)], sub = isSolo(run.value) ? t('oneRound') : t('zone', { n: run.value.zone + 1, total: run.value.biomes.length })
+  const title = placeName(run.value), sub = isSolo(run.value) ? t('oneRound') : t('zone', { n: run.value.zone + 1, total: run.value.biomes.length })
   return ['timed', 'blocks'].includes(stage.kind) ? { title: t(`n_${stage.kind}`), sub: title } : { title, sub }
 })
 /* pantallas donde se escribe contra el tiempo */
@@ -220,7 +226,8 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
 <template>
   <RunEnd v-if="stage.kind === 'end'" :data="stage.data" @again="show('hero')" @home="emit('exit')" />
   <Heroes v-else-if="stage.kind === 'hero'" @pick="show('route', { hero: $event })" @exit="emit('exit')" />
-  <Biomes v-else-if="stage.kind === 'route'" @pick="begin" @exit="show('hero')" />
+  <Topics v-else-if="stage.kind === 'route' && group" :group="group" @pick="begin({ topic: $event })" @exit="show('hero')" />
+  <Biomes v-else-if="stage.kind === 'route'" @pick="begin({ biome: $event })" @exit="show('hero')" />
   <template v-else>
     <section class="adventure" :class="{ fight: playing }" :inert="!!over">
       <TopBar :hero="run.hero" :title="place.title" :sub="place.sub" :relics="relics" :lives="run.lives" :max-lives="run.maxLives" :coins="run.coins" :brief="playing && stage.kind !== 'battle'" @pause="pause" @bag="bag">
@@ -232,7 +239,7 @@ watch(() => [settings.lang, settings.level], ([lang, level]) => {
       <Timed v-else-if="stage.kind === 'timed'" :key="stage.n" :run="run" :paused="!!over" @done="timedDone" />
       <Wall v-else-if="stage.kind === 'blocks'" :key="stage.n" :run="run" :paused="!!over" @done="onWall" />
       <Notice v-else-if="stage.kind === 'note'" :key="stage.n" :data="stage.data" :run="run" @next="stage.data.after()" />
-      <Place v-else-if="board" :key="stage.n" :board="board" :zone="biomeOf(run) + 1" :art="art" @pick="choose" />
+      <Place v-else-if="board" :key="stage.n" :board="board" :zone="landOf(run)" :art="art" @pick="choose" />
     </section>
     <Backpack v-if="over === 'bag'" :run="run" @close="resume" />
     <div v-else-if="over" class="over">

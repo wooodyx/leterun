@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADVENTURE } from '../src/domain/balance.js'
-import { addBlocks, addHelper, addRelic, atExit, battleTokens, bossPowers, earn, enemyFor, enter, fallFor, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
+import { bossOf, landOf, miniOf, addBlocks, addHelper, addRelic, atExit, battleTokens, bossPowers, earn, enemyFor, enter, fallFor, heal, newRun, nextZone, priceOf, reachable, rngFor, spendHelper, upgrade, xpOf } from '../src/domain/run.js'
 
 const make = () => newRun({ seed: 'z', lang: 'es', level: 'normal', biome: 6 })
 
@@ -62,9 +62,20 @@ describe('partida de Aventura', () => {
   })
   it('una partida guardada antes de los héroes sigue sirviendo', () => {
     const old = make()
-    delete old.hero; delete old.biomes
-    expect(upgrade(old)).toMatchObject({ hero: 'lete', biomes: [0, 1, 2], lives: 3 })
+    delete old.hero; delete old.biomes; delete old.topic
+    expect(upgrade(old)).toMatchObject({ hero: 'lete', biomes: [0, 1, 2], topic: '', lives: 3 })
     expect(upgrade(null)).toBe(null)
+  })
+  it('una partida con tema es de una ronda, con su paisaje, su boss y un minijefe suyo que no cambia', () => {
+    const at = topic => newRun({ seed: 'z', lang: 'es', level: 'normal', topic })
+    const space = at('espacio')
+    expect(space.biomes).toEqual([1])
+    expect(space.map.rows.flat()).toContain('mini')
+    expect([landOf(space), bossOf(space)]).toEqual([8, 'espacio'])
+    expect(['cazacometas', 'satelite']).toContain(miniOf(space))
+    expect(miniOf(space)).toBe(miniOf(JSON.parse(JSON.stringify(space))))
+    expect(miniOf(at('fisica'))).toBe('')
+    expect([landOf(make()), bossOf(make()), miniOf(make())]).toEqual([7, '7', ''])
   })
   it('a mitad de la pelea, el boss siempre pasa al modo disparos', () => {
     for (let s = 0; s < 50; s++) expect(bossPowers(rngFor(make(), s))[1]).toBe('shots')

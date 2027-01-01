@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { tapOnly } from '../engine/keyboard.js'
 import { narrow } from '../engine/narrow.js'
 import { NODES } from '../domain/map.js'
-import { biomeOf, hasExit, reachable } from '../domain/run.js'
+import { bossOf, hasExit, landOf, reachable } from '../domain/run.js'
 import { FIGHTERS, ICONS, ICON_OF, uniq } from '../icons.js'
 import { t } from '../i18n.js'
 import ChoiceBoard from './ChoiceBoard.vue'
@@ -56,7 +56,7 @@ const nodes = computed(() => props.run.map.rows.slice(0, exit.value ? undefined 
 })))
 const boss = computed(() => ({ ...at(last.value, 0), state: stateOf(last.value, 0) }))
 const here = computed(() => at(props.run.row, Math.max(0, props.run.col ?? 0)))
-const heroArt = uniq(FIGHTERS[`${props.run.hero}-ok`], 'mh'), bossArt = computed(() => uniq(FIGHTERS[`boss-${biomeOf(props.run) + 1}`], 'mb'))
+const heroArt = uniq(FIGHTERS[`${props.run.hero}-ok`], 'mh'), bossArt = computed(() => uniq(FIGHTERS[`boss-${bossOf(props.run)}`], 'mb'))
 const lines = computed(() => {
   const list = props.run.map.rows[0].map((_, col) => ({ a: [-1, 0], b: [0, col], on: been(0, col), open: props.run.row < 0 }))
   props.run.map.edges.forEach((edges, row) => edges.forEach(([i, j]) => list.push({
@@ -84,7 +84,7 @@ const go = col => emit('enter', next.value.find(n => n.col === col))
 <!-- eslint-disable vue/no-v-html -- SVG propios, incluidos en el proyecto -->
 <template>
   <div class="act">
-    <Landscape :zone="biomeOf(run) + 1" :dim=".3" />
+    <Landscape :zone="landOf(run)" :dim=".3" />
     <section class="land">
       <svg class="map alive" :viewBox="size.box" role="img" :aria-label="t('mapOf', { n: run.zone + 1 })">
         <defs>

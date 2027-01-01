@@ -1,8 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue'
 import { ADVENTURE, RELICS } from '../domain/balance.js'
-import { draw } from '../domain/words.js'
-import { biomeOf, has } from '../domain/run.js'
+import { drawFor, has, landOf } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
@@ -16,7 +15,7 @@ const emit = defineEmits(['done'])
 const total = ADVENTURE.timedMs + (has(props.run, 'clock') ? RELICS.clock.ms : 0)
 const st = reactive({ left: total, started: false, words: 0, letters: 0, over: false })
 let id = 0
-const fresh = list => ({ id: id++, born: typer.st.shake, text: draw(props.run.lang, ['s', 'm', 'm', 'l'], list.map(w => w.text)) })
+const fresh = list => ({ id: id++, born: typer.st.shake, text: drawFor(props.run, ['s', 'm', 'm', 'l'], list.map(w => w.text)) })
 
 const MAX = 4, EVERY = 4 // de 1 a 4 palabras en pantalla: una más cada 4 completadas
 const typer = createTyper({
@@ -56,7 +55,7 @@ const R = 72, ring = computed(() => `${2 * Math.PI * R * st.left / total} 999`)
 <template>
   <div class="act">
     <KeyCatcher tab @char="onChar" @release="typer.release" />
-    <Landscape :zone="biomeOf(run) + 1" :dim=".25" :near="narrow" />
+    <Landscape :zone="landOf(run)" :dim=".25" :near="narrow" />
     <section class="top">
       <div class="score"><b>{{ st.words }}</b>{{ t('wordsUnit') }}</div>
       <div class="clock" role="timer" :aria-label="`${seconds} s`">

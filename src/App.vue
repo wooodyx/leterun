@@ -16,11 +16,16 @@ const asksAccents = id => id !== 'settings' && settings.lang === 'es' && !settin
 const going = ref(invite.value && asksAccents('race') ? 'race' : '')
 const screen = ref(invite.value && !going.value ? 'race' : 'home')
 const saved = ref(loadRun())
+const group = ref('') // sección de temas: topics o movies. Vacío, la aventura de siempre
 
 const go = (id) => {
   if (asksAccents(id)) { going.value = id; return }
-  if (id === 'adventure') saved.value = null // la guardada se reemplaza al elegir héroe
-  screen.value = id === 'resume' ? 'adventure' : id
+  const fresh = ['adventure', 'topics', 'movies'].includes(id)
+  if (fresh) {
+    saved.value = null // la guardada se reemplaza al elegir mapa o tema
+    group.value = id === 'adventure' ? '' : id
+  }
+  screen.value = fresh || id === 'resume' ? 'adventure' : id
 }
 const answered = () => { const id = going.value; going.value = ''; go(id) }
 const home = () => {
@@ -32,7 +37,7 @@ window.addEventListener('pagehide', leave)
 </script>
 
 <template>
-  <Adventure v-if="screen === 'adventure'" :saved="saved" @exit="home" />
+  <Adventure v-if="screen === 'adventure'" :saved="saved" :group="group" @exit="home" />
   <Race v-else-if="screen === 'race'" :invite="invite" @exit="home" />
   <HowTo v-else-if="screen === 'help'" :saved="saved" @exit="home" @go="go" />
   <Settings v-else-if="screen === 'settings'" @exit="home" />

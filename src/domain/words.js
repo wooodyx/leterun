@@ -1,6 +1,7 @@
 import { initial } from "../engine/typing.js";
 import { pick } from "../engine/rng.js";
 import { SEASON } from "./balance.js";
+import { TOPICS } from "./topics.js";
 import { EVENTS, MONTHS, themesOf } from "./seasons.js";
 
 const ES = `
@@ -48,18 +49,27 @@ export const THEMED = Object.fromEntries(
   ]),
 );
 
-/* saca una palabra cuya inicial no esté ya en pantalla. Prueba primero los temas del día y, si no toca o no hay, las de siempre */
+/* id del tema de una partida (topics.js) → sus palabras */
+export const TOPIC_WORDS = Object.fromEntries(
+  TOPICS.map((x) => [x.id, { es: parse(x.es), en: parse(x.en) }]),
+);
+
+/* saca una palabra cuya inicial no esté ya en pantalla. Prueba primero los temas del día y, si no toca o no hay, las de siempre.
+   topic: tema de la partida; sus palabras van antes que todas */
 export const draw = (
   lang,
   buckets,
   used = [],
   rng = Math.random,
   date = new Date(),
+  topic = "",
 ) => {
   const taken = new Set(used.map(initial));
   const bucket = pick([...buckets], rng);
   const freeIn = (words) =>
     words[bucket].filter((w) => !taken.has(initial(w)));
+  const own = topic ? freeIn(TOPIC_WORDS[topic][lang]) : [];
+  if (own.length) return pick(own, rng);
   for (const { id } of themesOf(date)) {
     const themed = freeIn(THEMED[id][lang]);
     if (rng() < SEASON.share && themed.length) return pick(themed, rng);
@@ -73,8 +83,8 @@ export const draw = (
     rng,
   );
 };
-export const drawMany = (lang, bucketList, rng = Math.random, date) => {
+export const drawMany = (lang, bucketList, rng = Math.random, date, topic) => {
   const out = [];
-  for (const b of bucketList) out.push(draw(lang, b, out, rng, date));
+  for (const b of bucketList) out.push(draw(lang, b, out, rng, date, topic));
   return out;
 };

@@ -48,6 +48,89 @@ export const PHRASES = {
         'Aquel mecánico excéntrico diseñó un corazón eléctrico, olvidó apagar la máquina y despertó, sin querer, a toda la fábrica.',
       ],
     ],
+    /* por tema (topics.js) */
+    topics: {
+      fisica: {
+        epic: [
+          'Toda fuerza encuentra otra que le responde.',
+          'La luz no espera a nadie, pero yo la sigo de cerca.',
+          'Un átomo es pequeño y aun así sostiene el mundo.',
+          'El péndulo vuelve siempre, igual que mi valor.',
+          'Con una buena palanca muevo cualquier problema.',
+          'Nada se pierde: mi energía solo cambia de forma.',
+          'Cada onda que lanzo llega hasta la otra orilla.',
+          'La gravedad me llama, pero hoy no pienso caer.',
+        ],
+        boss: [
+          'El átomo giró con energía eléctrica: cada electrón saltó de órbita, perdió un fotón y dibujó un relámpago magnético en la pizarra.',
+          'Según la teoría, el péndulo jamás llegará más allá; sin embargo, la fricción calentó el imán, rompió la simetría y aceleró el último núcleo.',
+        ],
+      },
+      quimica: {
+        epic: [
+          'Mezcla con cuidado y escribe con valor.',
+          'Una gota basta para cambiar todo el frasco.',
+          'El oro no se oxida, y mi paciencia tampoco.',
+          'Si la fórmula falla, empiezo otra vez.',
+          'Hasta el hielo más duro aprende a ser vapor.',
+          'Somos agua, sal y un poco de relámpago.',
+          'No todo lo que burbujea está listo para beber.',
+          'Dos elementos distintos pueden formar algo nuevo.',
+        ],
+        boss: [
+          'La alquimista mezcló ácido cítrico, azúcar y fósforo; después tapó el matraz, contó hasta diez y salió corriendo: la explosión pintó el jardín de índigo.',
+          'Ningún químico creyó en su fórmula, pero el líquido cambió de color, subió por el tubo, escapó por la válvula y cantó una ópera en el último rincón.',
+        ],
+      },
+      historia: {
+        epic: [
+          'Los imperios caen; las buenas historias se quedan.',
+          'Cada piedra de esta muralla guarda un nombre.',
+          'Quien olvida el camino vuelve a tropezar.',
+          'Un mapa viejo también sabe decir la verdad.',
+          'La corona pesa más que la espada.',
+          'Mi pluma llegó donde no pudo entrar el ejército.',
+          'Bajo el templo duerme una ciudad entera.',
+          'Hoy escribimos lo que mañana será leyenda.',
+        ],
+        boss: [
+          'El emperador exigió una estatua más alta que el océano; el escultor, harto de tanta vanidad, talló solo la nariz, cobró en oro y huyó en un camello rápido y simpático.',
+          'La arqueóloga abrió el último sarcófago y encontró un códice, una lámpara y un mensaje: quien leyó esto llegó tarde, pues el banquete terminó hace un milenio.',
+        ],
+      },
+      tecnologia: {
+        epic: [
+          'Apaga el miedo y vuelve a encenderlo.',
+          'Un solo error puede esconderse en mil líneas.',
+          'La red es enorme, pero yo conozco el camino.',
+          'Mi contraseña es larga, igual que mi paciencia.',
+          'Hasta la máquina más lista necesita un enchufe.',
+          'Guarda tu avance antes de retar al servidor.',
+          'El código habla bajo; hay que leerlo despacio.',
+          'Detrás de cada pantalla hay alguien que sueña.',
+        ],
+        boss: [
+          'El servidor despertó de mal humor: bloqueó el ratón, tradujo el menú al latín, borró la música y exigió una contraseña con jeroglíficos, tildes y café.',
+          'La técnica revisó el código línea por línea, halló un carácter fantasma, reinició el módem y venció al algoritmo; después, apagó la luz y durmió más tranquila.',
+        ],
+      },
+      espacio: {
+        epic: [
+          'Mi nave es vieja, pero conoce todas las estrellas.',
+          'Apunta al cometa y no sueltes el timón.',
+          'Entre dos planetas siempre hay una salida.',
+          'La tripulación duerme; la galaxia no.',
+          'Si se apaga el sol, encenderemos los motores.',
+          'Nadie manda en el vacío, ni siquiera una reina.',
+          'El radar calla justo antes de la tormenta.',
+          'Volveremos a casa con polvo de luna en las botas.',
+        ],
+        boss: [
+          'La reina cubrió el último sol con su corona, apagó cada satélite y exigió que la tripulación cruzara el vacío sin brújula, sin música y sin café.',
+          'El capitán esquivó un asteroide, encendió la cápsula y respondió por radio: aquí empezará la rebelión, aunque el océano de estrellas esté en tu órbita.',
+        ],
+      },
+    },
   },
   en: {
     epic: [
@@ -97,5 +180,87 @@ export const PHRASES = {
         'An eccentric watchmaker soldered a mechanical heart, misplaced the switch, and unwittingly awakened the whole industrious metropolis.',
       ],
     ],
+    topics: {
+      fisica: {
+        epic: [
+          'Every force meets another one that answers back.',
+          'Light waits for nobody, but I follow close behind.',
+          'An atom is tiny and still it holds the world.',
+          'The pendulum always returns, and so does my courage.',
+          'With a good lever I can move any problem.',
+          'Nothing is lost: my energy only changes shape.',
+          'Every wave I send reaches the other shore.',
+          'Gravity is calling, but I will not fall today.',
+        ],
+        boss: [
+          'The atom whirled with electric energy: each electron leapt between orbits, misplaced a photon, and sketched magnetic lightning on the blackboard.',
+          'According to the theory, the pendulum should stop; nevertheless, friction warmed the magnet, broke the symmetry, and accelerated the last nucleus.',
+        ],
+      },
+      quimica: {
+        epic: [
+          'Mix with care and type with courage.',
+          'A single drop can change the whole flask.',
+          'Gold does not rust, and neither does my patience.',
+          'If the formula fails, I will start again.',
+          'Even the hardest ice learns to become vapor.',
+          'We are water, salt, and a little lightning.',
+          'Not everything that bubbles is ready to drink.',
+          'Two different elements can build something new.',
+        ],
+        boss: [
+          'The alchemist blended citric acid, sugar, and phosphorus; then she corked the flask, counted to ten, and sprinted: the explosion painted the orchard indigo.',
+          'No chemist believed in her formula, yet the liquid changed color, climbed through the tube, escaped through the valve, and whistled an entire opera.',
+        ],
+      },
+      historia: {
+        epic: [
+          'Empires fall; good stories remain.',
+          'Every stone in this wall keeps a name.',
+          'Whoever forgets the road will stumble again.',
+          'An old map also knows how to tell the truth.',
+          'The crown weighs more than the sword.',
+          'My pen arrived where the army could not enter.',
+          'Beneath the temple sleeps a whole city.',
+          'Today we write what tomorrow will call legend.',
+        ],
+        boss: [
+          'The emperor demanded a statue taller than the ocean; the sculptor, weary of such vanity, carved only the nose, charged in gold, and fled on a swift camel.',
+          'The archaeologist opened the last sarcophagus and discovered a manuscript, a lamp, and a message: you are late, the banquet finished a thousand years ago.',
+        ],
+      },
+      tecnologia: {
+        epic: [
+          'Switch off the fear and turn it on again.',
+          'A single bug can hide in a thousand lines.',
+          'The network is huge, but I know the way.',
+          'My password is long, and so is my patience.',
+          'Even the smartest machine needs a plug.',
+          'Save your progress before you face the server.',
+          'Code speaks quietly; you have to read it slowly.',
+          'Behind every screen there is someone dreaming.',
+        ],
+        boss: [
+          'The server awoke in a dreadful mood: it froze the mouse, translated the menu into Latin, deleted the music, and requested a password made of hieroglyphs.',
+          'The technician inspected the code line by line, discovered a phantom character, restarted the modem, outwitted the algorithm, and finally slept peacefully.',
+        ],
+      },
+      espacio: {
+        epic: [
+          'My ship is old, but it knows every star.',
+          'Aim for the comet and never let go of the wheel.',
+          'Between two planets there is always a way out.',
+          'The crew is asleep; the galaxy is not.',
+          'If the sun goes dark, we will light the engines.',
+          'Nobody rules the void, not even a queen.',
+          'The radar goes quiet right before the storm.',
+          'We will come home with moon dust on our boots.',
+        ],
+        boss: [
+          'The queen smothered the last sun with her crown, silenced every satellite, and ordered the crew to cross the void without compass, music, or coffee.',
+          'The captain dodged an asteroid, ignited the capsule, and answered by radio: the rebellion begins here, even if every constellation circles your throne.',
+        ],
+      },
+    },
   },
 }

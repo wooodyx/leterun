@@ -3,7 +3,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
-import { biomeOf, fallFor } from '../domain/run.js'
+import { fallFor, landOf } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
@@ -68,7 +68,7 @@ watch(() => typer.active()?.lane, (lane) => { if (lane != null) heroX.value = xO
 <template>
   <div class="act">
     <KeyCatcher tab @char="onChar" @release="release" />
-    <Landscape :zone="biomeOf(run) + 1" :dim=".28" :near="narrow" />
+    <Landscape :zone="landOf(run)" :dim=".28" :near="narrow" />
     <section class="air">
       <div class="ground" />
       <div class="me" :style="{ left: `${heroX}%` }"><Fighter :name="`${run.hero}-${st.over ? 'feliz' : 'ok'}`" /></div>

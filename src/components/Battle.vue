@@ -4,13 +4,14 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ADVENTURE, HELPERS, HEROES } from '../domain/balance.js'
 import { drawBlock } from '../domain/blocks.js'
-import { biomeOf, has, slotsOf, spendHelper } from '../domain/run.js'
+import { has, landOf, slotsOf, spendHelper } from '../domain/run.js'
 import { createTyper } from '../engine/typing.js'
 import { narrow } from '../engine/narrow.js'
 import { useFrame } from '../engine/useFrame.js'
 import { fighterOf } from '../icons.js'
 import { settings } from '../settings.js'
 import { t } from '../i18n.js'
+import { foeName as nameOf, placeName, powerName } from '../names.js'
 import Chase from './Chase.vue'
 import BossWarning from './BossWarning.vue'
 import ColorBlock from './ColorBlock.vue'
@@ -212,9 +213,9 @@ const current = computed(() => {
 const mine = computed(() => Math.min(1, (st.typed + (walled(st.index) ? 0 : typer.st.pos)) / total))
 const foe = computed(() => Math.min(1, st.foe / total))
 const end = computed(() => { if (!st.over) return ''; return st.won ? 'won' : 'lost' })
-const zone = biomeOf(props.run) + 1
-const fighter = fighterOf(props.kind, zone)
-const foeName = computed(() => (boss ? t('bosses')[zone - 1] : t(mini ? 'n_mini' : 'enemy')))
+const zone = landOf(props.run)
+const fighter = fighterOf(props.kind, props.run)
+const foeName = computed(() => nameOf(props.run, props.kind))
 
 /* la ardua junta dos frases: se muestra solo la que se está escribiendo */
 const starts = [0, ...props.tokens.flatMap((w, i) => (props.kind === 'hard' && w.endsWith('.') && i < props.tokens.length - 1 ? [i + 1] : []))]
@@ -232,7 +233,7 @@ const label = computed(() => {
   switch (props.kind) {
     case 'hard': return t('phraseOf', { n: phrase.value.n + 1, total: starts.length })
     case 'mini': return t('wordOf', { n: current.value.i + 1, total: count.value })
-    default: return t('zones')[zone - 1]
+    default: return placeName(props.run)
   }
 })
 
@@ -273,8 +274,8 @@ const status = computed(() => {
   if (idle.value) return { b: t('mistNo') }
   if (st.guard > 0) return { a: t('guardA', { n: secs(st.guard) }), b: t('guardB'), tone: 'good', live: true }
   if (blocks[current.value.i]) return { a: t('blockA'), b: t(walled(current.value.i) ? 'wallNote' : 'blockB'), tone: 'good' }
-  if (st.ink > 0) return { a: t('inkA', { n: secs(st.ink) }), b: t('inkB'), tone: 'bad', live: true }
-  if (st.rush > 0) return { a: t('rushA', { n: secs(st.rush) }), b: t('rushB'), tone: 'bad', live: true, mini: { b: '' } }
+  if (st.ink > 0) return { a: t('powerA', { p: powerName(props.run, 'ink'), n: secs(st.ink) }), b: t('inkB'), tone: 'bad', live: true }
+  if (st.rush > 0) return { a: t('powerA', { p: powerName(props.run, 'rush'), n: secs(st.rush) }), b: t('rushB'), tone: 'bad', live: true, mini: { b: '' } }
   if (!st.started) return { a: t('startA', { c: quote(current.value.text[0]) }), b: t('startB'), mini: { b: '' } }
   if (st.ice > 0 && st.wait <= 0) return { a: t('iceA', { n: secs(st.ice) }), b: st.shield ? t('iceB') : '', tone: 'cold', live: true, mini: { b: '' } }
   if (st.shield) return { b: t('shieldOn') }
@@ -296,7 +297,7 @@ const line = computed(() => (narrow.value ? { ...status.value, ...status.value.m
       v-show="!st.shots" :hero="run.hero" :foe="fighter" :name="foeName" :mine="mine" :theirs="foe" :marks="boss ? B.at : []" :hits="fx.hits" :errors="fx.errors" :combos="st.hits"
       :shield="st.shield > 0 || st.guard > 0" :frozen="st.ice > 0 && st.wait <= 0" :running="st.started && st.wait <= 0" :rush="st.rush > 0" :casting="!!warning && !warning.blocked" :end="end"
     >
-      <BossWarning v-if="warning" v-bind="warning" />
+      <BossWarning v-if="warning" v-bind="warning" :name="powerName(run, warning.id)" />
     </Chase>
 
     <div v-show="!st.shots" class="tray">

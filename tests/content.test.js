@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { THEMED, WORDS, bucketOf, draw, drawMany } from '../src/domain/words.js'
+import { existsSync } from 'node:fs'
+import { TOPICS } from '../src/domain/topics.js'
+import { THEMED, TOPIC_WORDS, WORDS, bucketOf, draw, drawMany } from '../src/domain/words.js'
 import { EVENTS, MONTHS, themesOf } from '../src/domain/seasons.js'
 import { ADVENTURE } from '../src/domain/balance.js'
 import { COLORS, contrast, drawBlock } from '../src/domain/blocks.js'
@@ -26,6 +28,30 @@ describe('textos', () => {
   it('las frases solo usan caracteres que se pueden teclear', () => {
     for (const { epic, boss } of Object.values(PHRASES)) {
       for (const p of [...epic, ...boss.flat()]) expect(p).toMatch(/^[a-záéíóúüñA-ZÁÉÍÓÚÑ ,.;:'-]+$/)
+    }
+  })
+  it('los temas: palabras de los cuatro largos, frases que se pueden teclear y su boss, en los dos idiomas', () => {
+    for (const { id, minis } of TOPICS) {
+      for (const lang of ['es', 'en']) {
+        for (const list of Object.values(TOPIC_WORDS[id][lang])) {
+          expect(new Set(list.map(initial)).size, `${id} ${lang}`).toBeGreaterThanOrEqual(6)
+          for (const w of list) expect(w).toMatch(/^[a-záéíóúüñ]+$/)
+        }
+        const { epic, boss } = PHRASES[lang].topics[id]
+        expect(epic.length).toBeGreaterThanOrEqual(6)
+        expect(boss).toHaveLength(2)
+        for (const p of [...epic, ...boss]) expect(p).toMatch(/^[a-záéíóúüñA-ZÁÉÍÓÚÑ ,.;:'-]+$/)
+        if (lang === 'es') for (const p of boss) expect(p.match(/[áéíóú]/g).length).toBeGreaterThanOrEqual(8)
+      }
+      for (const name of [`boss-${id}`, ...minis.map(m => `minijefe-${m}`)]) expect(existsSync(`src/assets/svg/luchadores/${name}.svg`), name).toBe(true)
+    }
+  })
+  it('en una partida con tema salen sus palabras, sin repetir inicial', () => {
+    const rng = createRng('q')
+    for (const { id } of TOPICS) for (const lang of ['es', 'en']) for (let i = 0; i < 100; i++) {
+      const w = drawMany(lang, Array(6).fill('b'), rng, undefined, id)
+      expect(new Set(w.map(initial)).size).toBe(6)
+      expect(TOPIC_WORDS[id][lang].b).toContain(w[0])
     }
   })
   it('hay dos textos de boss por bioma', () => {
