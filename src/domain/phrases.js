@@ -114,6 +114,38 @@ export const PHRASES = {
           'La técnica revisó el código línea por línea, halló un carácter fantasma, reinició el módem y venció al algoritmo; después, apagó la luz y durmió más tranquila.',
         ],
       },
+      arquitectura: {
+        epic: [
+          'Toda torre comienza con una piedra bien puesta.',
+          'Dibujo primero el sueño y después la escalera.',
+          'Un buen arco se sostiene sin pedir permiso.',
+          'Si el plano falla, cambio la línea y sigo.',
+          'La casa más fuerte también deja pasar la luz.',
+          'Entre dos orillas siempre cabe un puente.',
+          'Mido dos veces y escribo una sola.',
+          'Las paredes escuchan, pero las ventanas cuentan.',
+        ],
+        boss: [
+          'La torre creció sin plano ni razón: torció el balcón, perdió un escalón, estornudó polvo de mármol y pidió un ático con jardín, órgano y calefacción.',
+          'El maestro midió la cúpula, corrigió el ángulo y colocó el último ladrillo; según la tradición, aquella bóveda cantará cuando alguien cruce el pórtico.',
+        ],
+      },
+      biologia: {
+        epic: [
+          'Una semilla pequeña sabe esperar su lluvia.',
+          'La raíz trabaja en silencio y sostiene el bosque.',
+          'Todo ser vivo guarda una historia en sus células.',
+          'El pulpo piensa con ocho brazos; yo, con diez dedos.',
+          'Hasta la hoja más fina respira luz.',
+          'Nadie vence solo: pregunta a las hormigas.',
+          'Cambiar también es una forma de resistir.',
+          'Mi corazón late más rápido que tus trucos.',
+        ],
+        boss: [
+          'La ameba despertó con hambre: devoró una proteína, abrazó al núcleo, creció más rápido que el pánico y dejó el microscopio lleno de burbujas de jabón.',
+          'La bióloga siguió a la última luciérnaga, descubrió un jardín bajo el océano y anotó, con lápiz azul, que ningún árbol había dormido allí jamás.',
+        ],
+      },
       espacio: {
         epic: [
           'Mi nave es vieja, pero conoce todas las estrellas.',
@@ -243,6 +275,38 @@ export const PHRASES = {
         boss: [
           'The server awoke in a dreadful mood: it froze the mouse, translated the menu into Latin, deleted the music, and requested a password made of hieroglyphs.',
           'The technician inspected the code line by line, discovered a phantom character, restarted the modem, outwitted the algorithm, and finally slept peacefully.',
+        ],
+      },
+      arquitectura: {
+        epic: [
+          'Every tower begins with one well placed stone.',
+          'I draw the dream first and the staircase later.',
+          'A good arch stands without asking permission.',
+          'If the plan fails, I move the line and go on.',
+          'Even the strongest house lets the light in.',
+          'Between two shores there is room for a bridge.',
+          'I measure twice and type only once.',
+          'Walls listen, but windows tell the story.',
+        ],
+        boss: [
+          'The tower grew without a blueprint: it twisted the balcony, misplaced a staircase, sneezed marble dust, and requested an attic with a garden and an organ.',
+          'The master builder measured the dome, corrected the angle, and laid the final brick; they say the vault will sing whenever somebody crosses the threshold.',
+        ],
+      },
+      biologia: {
+        epic: [
+          'A small seed knows how to wait for its rain.',
+          'The root works in silence and holds up the forest.',
+          'Every living thing keeps a story in its cells.',
+          'An octopus thinks with eight arms; I use ten fingers.',
+          'Even the thinnest leaf breathes light.',
+          'Nobody wins alone: just ask the ants.',
+          'Change is also a way of holding on.',
+          'My heart beats faster than all your tricks.',
+        ],
+        boss: [
+          'The amoeba awoke hungry: it devoured a protein, hugged its nucleus, grew quicker than panic, and left the microscope overflowing with soapy bubbles.',
+          'The biologist followed the last firefly, discovered a garden beneath the ocean, and wrote in blue pencil that no tree had ever fallen asleep there.',
         ],
       },
       espacio: {
