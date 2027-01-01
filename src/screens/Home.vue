@@ -30,7 +30,6 @@ const playing = ref(false)
 const options = computed(() => (playing.value ? [
   { id: 'adventure', icon: 'adventure', title: t('adventure'), desc: t('adventureD'), word: word('aventura', 'adventure'), look: 'main' },
   { id: 'topics', icon: 'topics', title: t('topics'), desc: t('topicsD'), word: word('temas', 'topics'), look: 'row' },
-  { id: 'movies', icon: 'movies', title: t('movies'), desc: t('moviesD'), word: word('filmes', 'movies'), look: 'row' },
   { id: 'back', icon: 'salir', title: t('goBack'), desc: t('homeD'), word: word('casa', 'back'), look: 'row' },
 ] : [
   ...resume.value,
