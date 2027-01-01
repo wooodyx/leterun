@@ -1,6 +1,9 @@
 /* Todos los números del juego para ajustar el balance */
 export const DOUBLE_MS = 300;
 
+/* share: probabilidad de que una palabra salga del tema del día (seasons.js); primero la fecha especial y luego el mes */
+export const SEASON = { share: 0.7 };
+
 export const ADVENTURE = {
   /* por bioma: rondas (mapas seguidos del mismo bioma). shapes: forma del mapa (SHAPES en map.js) de los de una ronda; con varias, todos son routeShape */
   rounds: [1, 1, 1, 2, 2, 3, 3],

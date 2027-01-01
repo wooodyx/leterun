@@ -119,6 +119,9 @@ Cada versión que se publica en `main` sube en 1 el último número (0.0.17 → 
 UI en `src/i18n.js` (mismas claves en `es` y `en`, hay prueba). Palabras en `domain/words.js` y frases en `domain/phrases.js`:
 son originales, y solo pueden llevar caracteres fáciles de teclear (sin `¿ ¡ —` ni comillas tipográficas).
 
+Temporadas (`domain/seasons.js`): cada mes y cada fecha especial (Navidad, Halloween...) tienen sus palabras, según la fecha del equipo. `draw()` las mezcla con las de
+siempre (`SEASON.share`): primero la fecha especial, luego el mes y al final `words.js`. Las frases no cambian.
+
 ## Reglas de código
 
 Las comunes a los proyectos de `E:\Claude\sicard`; ESLint comprueba las tres (la tercera, con una regla propia en `eslint.config.js`):
