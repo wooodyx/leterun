@@ -7,7 +7,7 @@ import { cast, LANDS, uniq } from '../icons.js'
 
 const props = defineProps({ zone: { type: Number, default: 1 }, cover: Boolean, near: Boolean, dim: { type: Number, default: 0 }, errors: { type: Number, default: 0 } }) // dim: velo (0..1) · errors: al cambiar, el fondo se sacude y destella
 const NAMES = { cielo: 'land', rayos: 'rays', nubes: 'clouds', tierra: 'land', boss: 'alive', frente: 'alive' }
-const LEFT = [810, 810, 650, 750, 870, 850, 810, 810, 810] // borde izquierdo de ese encuadre en cada bioma
+const LEFT = [810, 810, 650, 750, 870, 850, 810, 810, 810, 810] // borde izquierdo de ese encuadre en cada bioma
 const box = computed(() => (props.near ? `${LEFT[props.zone - 1]} 40 500 651` : '0 0 1600 900'))
 const id = useId()
 const layers = computed(() => {
@@ -19,7 +19,7 @@ const EMBERS = [[31, 87, 5, 0], [75, 20, 4, 0], [92, 72, 9, 0], [82, 31, 8, 1], 
 const COLORS = [
   ['#ff8a4a', '#ff6b57', '#ffd65a'], ['#f2c95a', '#ffffff', '#ffe39a'], ['#c79bff', '#ff9ab0', '#ffd65a'], ['#eaf8ff', '#ffffff', '#bfe6ff'],
   ['#9ff0e8', '#eafffb', '#bfe6ff'], ['#8fe8d8', '#c5e66b', '#ffd65a'], ['#ff8a4a', '#ffc46a', '#ffd65a'], ['#ffffff', '#bfe6ff', '#ffd65a'],
-  ['#7de0c8', '#8fd0ff', '#ff9cc6'],
+  ['#7de0c8', '#8fd0ff', '#ff9cc6'], ['#ffe8c0', '#ffb45a', '#ffffff'],
 ]
 const falls = computed(() => [2, 4].includes(props.zone)) // arena y nieve caen; lo demás sube
 const embers = computed(() => EMBERS.map(([x, y, w, c], i) => {

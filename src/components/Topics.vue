@@ -28,5 +28,7 @@ const options = list.map(({ id, biome, land }) => ({
 
 <style scoped>
 .list { max-width: 1500px; margin: auto; }
+/* de tres en tres, todas del mismo ancho */
+@media (min-width: 601px) { .list :deep(.option) { flex: 0 1 calc((100% - 40px) / 3); } }
 @media (max-width: 600px) { .list { margin-top: 0; } }
 </style>

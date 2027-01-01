@@ -41,6 +41,24 @@ export const TOPICS = [
       camera memory program circuit internet server antivirus browser digital algorithm download printer computer hardware
       software network application biometric electronics holographic encryption microchips programming processor technology
       videogames intelligence smartphone connection` },
+  { id: 'arquitectura', group: 'topics', biome: 1, land: 10, minis: [],
+    es: `arco casa muro viga cal losa domo nave pilar techo plano torre piso teja puente balcón ladrillo columna fachada ventana
+      cúpula bóveda escala madera mármol regla sótano jardín andamio cemento hormigón edificio cimientos claraboya escalera
+      maqueta terraza pasillo azulejos baldosas acueducto arquitecto rascacielos construcción proporción geometría perspectiva
+      iluminación fortaleza habitación monumental estructura barandilla mampostería urbanismo simetría catedrales ornamento`,
+    en: `arch wall beam dome roof slab tile plan home nave pillar tower floor bridge balcony brick column facade window vault scale
+      wood marble ruler garden cement ceiling concrete building scaffold skylight staircase hallway terrace basement aqueduct
+      architect skyscraper construction proportion geometry perspective foundation monumental structure masonry urbanism
+      symmetry cathedrals ornament blueprints engineering lighthouses insulation` },
+  { id: 'biologia', group: 'topics', biome: 1, land: 5, minis: [],
+    es: `gen ave flor raíz piel hoja pez alga célula tejido hongo planta sangre nervio virus músculo órgano especie insecto larva
+      semilla fósil bosque reptil cerebro bacteria proteína anfibio mamífero herencia neurona oxígeno clorofila enzimas
+      organismo ecosistema evolución fotosíntesis adaptación biodiversidad cromosoma mitocondria metabolismo invertebrado
+      respiración vertebrado genética polinización depredador microscopio reproducción nutrientes hibernación`,
+    en: `gene bird leaf root skin fish alga seed cell tissue fungus plant blood nerve virus muscle organ species insect larva fossil
+      forest reptile brain bacteria protein mammal heredity neuron oxygen amphibian enzymes organism genetics ecosystem
+      evolution photosynthesis adaptation biodiversity chromosome mitochondria metabolism invertebrate respiration vertebrate
+      pollination predator microscope reproduction nutrients hibernation` },
   { id: 'espacio', group: 'movies', biome: 1, land: 8, minis: ['cazacometas', 'satelite'],
     es: `nave sol luna rayo cabo base arco eco faro zona duelo piloto cometa planeta galaxia estrella robot escudo radar motor
       cabina órbita rebelde imperio antena héroe misión alarma vacío túnel capitán universo asteroide despegue hologramas
